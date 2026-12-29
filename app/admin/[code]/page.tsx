@@ -29,7 +29,7 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
         <ol className="mb-6 space-y-3">
           {[...cps].map((c, i) => ({ c, i })).reverse().map(({ c, i }) => (
             <li key={i} className="flex items-start justify-between gap-4 rounded-lg bg-slate-50 p-3 text-sm">
-              <div><b>{c.status}</b> · {c.location}<br /><span className="text-slate-500">{fmtDate(c.at, true)}{c.note ? ` — ${c.note}` : ''}</span></div>
+              <div><b>{c.status}</b> · {c.location}<br /><span className="text-slate-500">{fmtDate(c.at, true)}{c.note ? ` — ${c.note}` : ''}{c.lat == null ? ' · not on map' : ''}</span></div>
               <form action={deleteCheckpoint}><input type="hidden" name="code" value={s.code} /><input type="hidden" name="i" value={i} /><button className="text-xs font-semibold text-red-600 underline">Delete</button></form>
             </li>
           ))}
@@ -41,6 +41,8 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
           <select name="status" className={input} aria-label="Status" defaultValue={s.status}>{STATUSES.map((o) => <option key={o}>{o}</option>)}</select>
           <input name="location" required placeholder="Location, e.g. Rotterdam, NL" className={input} />
           <input name="note" placeholder="Note (optional)" className={input} />
+          <input name="lat" type="number" step="any" placeholder="Latitude (blank = find on map)" className={input} />
+          <input name="lng" type="number" step="any" placeholder="Longitude (blank = find on map)" className={input} />
           <button className="btn btn-dark sm:col-span-2">Add checkpoint (sets status)</button>
         </form>
       </section>

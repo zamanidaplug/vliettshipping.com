@@ -19,10 +19,11 @@ function getRings(): Ring[] {
   return rings;
 }
 
-/** Fits two places into a w x h box (local equirectangular projection) and returns land + route geometry in box pixels, y down. */
-export function mapView(a: LL, b: LL, w: number, h: number) {
-  const lat0 = (a.lat + b.lat) / 2, lng0 = (a.lng + b.lng) / 2, cos = Math.cos((lat0 * Math.PI) / 180);
-  const wDeg = Math.max(Math.abs(a.lng - b.lng) * cos * 1.7, 2), hDeg = Math.max(Math.abs(a.lat - b.lat) * 2.2, 1);
+/** Fits all points into a w x h box (local equirectangular projection); returns a projector and the land path in box pixels, y down. */
+export function mapView(pts: LL[], w: number, h: number) {
+  const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+  const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, lng0 = (Math.min(...lngs) + Math.max(...lngs)) / 2, cos = Math.cos((lat0 * Math.PI) / 180);
+  const wDeg = Math.max((Math.max(...lngs) - Math.min(...lngs)) * cos * 1.7, 2), hDeg = Math.max((Math.max(...lats) - Math.min(...lats)) * 2.2, 1);
   const k = Math.min((w - 40) / wDeg, (h - 30) / hDeg);
   const P = (p: LL) => ({ x: w / 2 + (p.lng - lng0) * cos * k, y: h / 2 - (p.lat - lat0) * k });
   const dLng = w / (k * cos) / 2, dLat = h / k / 2;
@@ -31,8 +32,17 @@ export function mapView(a: LL, b: LL, w: number, h: number) {
     .filter((r) => r.b[0] < v[2] && r.b[2] > v[0] && r.b[1] < v[3] && r.b[3] > v[1])
     .map((r) => 'M' + r.pts.map(([lng, lat]) => { const q = P({ lat, lng }); return `${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }).join('L') + 'Z')
     .join('');
-  const p1 = P(a), p2 = P(b), dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy);
-  const c = { x: (p1.x + p2.x) / 2 + (d ? (dy / d) * d * 0.25 : 0), y: (p1.y + p2.y) / 2 - (d ? (dx / d) * d * 0.25 : 0) };
-  const at = (t: number) => ({ x: (1 - t) ** 2 * p1.x + 2 * (1 - t) * t * c.x + t * t * p2.x, y: (1 - t) ** 2 * p1.y + 2 * (1 - t) * t * c.y + t * t * p2.y });
-  return { P, land, p1, p2, c, at, route: `M${p1.x} ${p1.y}Q${c.x} ${c.y} ${p2.x} ${p2.y}`, dist: d };
+  return { P, land };
+}
+
+export type XY = { x: number; y: number };
+/** Gently curved quadratic arc between two screen points. */
+export function arc(p1: XY, p2: XY, curve = 0.25) {
+  const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy);
+  const c = { x: (p1.x + p2.x) / 2 + (d ? (dy / d) * d * curve : 0), y: (p1.y + p2.y) / 2 - (d ? (dx / d) * d * curve : 0) };
+  return {
+    d: `M${p1.x.toFixed(1)} ${p1.y.toFixed(1)}Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+    len: d,
+    at: (t: number): XY => ({ x: (1 - t) ** 2 * p1.x + 2 * (1 - t) * t * c.x + t * t * p2.x, y: (1 - t) ** 2 * p1.y + 2 * (1 - t) * t * c.y + t * t * p2.y }),
+  };
 }

@@ -5,7 +5,7 @@ const sql = neon(process.env.DATABASE_URL);
 await sql`create table if not exists shipments (code text primary key, data jsonb not null, created_at timestamptz default now())`;
 const demo = {
   code: 'VSC-2026-201650', mode: 'AIR', date: '2026-10-25', eta: '2026-10-29', amount: '€250.00', payment: 'Paid', notes: '',
-  checkpoints: [{ at: '2026-10-25T09:00', location: 'East Stroudsburg, PA', status: 'Picked up', note: 'Collected from sender' }, { at: '2026-10-25T18:30', location: 'Philadelphia, PA', status: 'In Transit' }], status: 'In Transit',
+  checkpoints: [{ at: '2026-10-25T09:00', location: 'East Stroudsburg, PA', status: 'Picked up', note: 'Collected from sender', lat: 41.0, lng: -75.19 }, { at: '2026-10-25T18:30', location: 'Philadelphia, PA', status: 'In Transit', lat: 39.95, lng: -75.17 }], status: 'In Transit',
   origin: { country: 'USA', region: 'Pennsylvania', label: 'East Stroudsburg', lat: 41.0, lng: -75.19 },
   dest: { country: 'USA', region: 'New York', label: 'Brooklyn', lat: 40.65, lng: -73.95 },
   to: { name: 'Darnell Pauley', address: '564 Saint Johns Pl Brooklyn, NY 11238', city: 'New York', country: 'USA', phone: '646-288-6061' },

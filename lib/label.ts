@@ -1,5 +1,5 @@
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb } from 'pdf-lib';
-import { mapView } from './geo';
+import { arc, mapView } from './geo';
 import QRCode from 'qrcode';
 import { company } from './data';
 import { fmtDate, type Place, type Shipment } from './shipments';
@@ -120,17 +120,17 @@ export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackU
 }
 
 function drawMap(page: PDFPage, font: PDFFont, s: Shipment, x: number, y: number, w: number, h: number, Y: (t: number) => number) {
-  const m = mapView(s.origin, s.dest, w, h);
+  const m = mapView([s.origin, s.dest], w, h), p1 = m.P(s.origin), p2 = m.P(s.dest), ar = arc(p1, p2);
   page.drawRectangle({ x, y: Y(y + h), width: w, height: h, color: rgb(0.86, 0.92, 0.97) });
   page.pushOperators(pushGraphicsState(), rectangle(x, Y(y + h), w, h), clip(), endPath());
   page.drawSvgPath(m.land, { x, y: Y(y), color: rgb(0.96, 0.96, 0.94), borderColor: rgb(0.72, 0.76, 0.8), borderWidth: 0.4 });
   page.pushOperators(popGraphicsState());
   page.drawRectangle({ x, y: Y(y + h), width: w, height: h, borderColor: rgb(0.8, 0.84, 0.9), borderWidth: 0.8 });
-  if (m.dist > 1) for (let i = 0; i < 40; i += 2) { // dashed route arc
-    const u = m.at(i / 40), v = m.at((i + 1) / 40);
+  if (ar.len > 1) for (let i = 0; i < 40; i += 2) { // dashed route arc
+    const u = ar.at(i / 40), v = ar.at((i + 1) / 40);
     page.drawLine({ start: { x: x + u.x, y: Y(y + u.y) }, end: { x: x + v.x, y: Y(y + v.y) }, thickness: 1.8, color: brand });
   }
-  ([[m.p1, s.origin, navy, 'From'], [m.p2, s.dest, brand, 'To']] as const).forEach(([p, pl, col, tag]) => {
+  ([[p1, s.origin, navy, 'From'], [p2, s.dest, brand, 'To']] as const).forEach(([p, pl, col, tag]) => {
     const px = x + p.x, py = y + p.y;
     page.drawCircle({ x: px, y: Y(py), size: 5.5, color: col, borderColor: white, borderWidth: 1.5 });
     const t = `${tag}: ${pl.label}`, tw = font.widthOfTextAtSize(t, 7.5), above = p.y < h / 2;

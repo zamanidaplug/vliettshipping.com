@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 
 export type Place = { country: string; region: string; label: string; lat: number; lng: number };
-export type Checkpoint = { at: string; location: string; status: string; note?: string };
+export type Checkpoint = { at: string; location: string; status: string; note?: string; lat?: number; lng?: number };
 export type Shipment = {
   code: string; mode: 'AIR' | 'SEA' | 'ROAD'; date: string; status: string;
   origin: Place; dest: Place;
