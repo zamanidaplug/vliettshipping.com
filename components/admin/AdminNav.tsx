@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Inbox, LogOut, Menu, MessageCircle, Plus, Settings, Package, X } from 'lucide-react';
+import { Phone, Inbox, LogOut, Menu, MessageCircle, Plus, Settings, Package, X } from 'lucide-react';
 
 export default function AdminNav({ email, logout, unread = 0 }: { email: string; logout: () => void | Promise<void>; unread?: number }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  const items = [['/admin', 'Shipments', Package], ['/admin/new', 'New shipment', Plus], ['/admin/inbox', unread ? `Inbox (${unread})` : 'Inbox', Inbox], ['/admin/widget', 'Chat widget', MessageCircle], ['/admin/settings', 'Account', Settings]] as const;
+  const items = [['/admin', 'Shipments', Package], ['/admin/new', 'New shipment', Plus], ['/admin/inbox', unread ? `Inbox (${unread})` : 'Inbox', Inbox], ['/admin/widget', 'Chat widget', MessageCircle], ['/admin/site', 'Contact details', Phone], ['/admin/settings', 'Account', Settings]] as const;
   const cls = (h: string) => `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${path === h ? 'bg-brand text-navy' : 'text-white/80 hover:bg-white/10'}`;
   return (
     <header className="sticky top-0 z-50 bg-navy text-white shadow">

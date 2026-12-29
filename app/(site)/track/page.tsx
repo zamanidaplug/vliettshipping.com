@@ -1,7 +1,7 @@
 import { Clock, FileText, Headphones } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import Result from '@/components/track/Result';
-import { company } from '@/lib/data';
+import { getCompany } from '@/lib/site';
 import { getShipment } from '@/lib/shipments';
 
 export const metadata = { title: 'Track Your Shipment' };
@@ -16,6 +16,7 @@ const Form = ({ q, compact }: { q?: string; compact?: boolean }) => (
 export default async function Track({ searchParams }: { searchParams: Promise<{ tracking_number?: string }> }) {
   const q = (await searchParams).tracking_number?.trim();
   const s = q ? await getShipment(q) : undefined;
+  const company = await getCompany();
   const info = [[Clock, 'Real-Time Status', 'Every checkpoint of your shipment is published to this page in real time, from booking to delivery.'], [FileText, 'Documents Included', 'Download your shipping label and waybill straight from the tracking page whenever you need them.'], [Headphones, '24/7 Support', `Questions about a shipment? Our support team is available around the clock at ${company.phone}.`]] as const;
   return (
     <main>

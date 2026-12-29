@@ -5,6 +5,8 @@ import { requireAdmin } from '@/lib/auth';
 import { geocode } from '@/lib/geocode';
 import { parseCsv } from '@/lib/csv';
 import { putWidget, type Widget } from '@/lib/widget';
+import { putSite } from '@/lib/site';
+import { revalidateTag } from 'next/cache';
 import { getShipment, newCode, putShipment, sql, STATUSES, type Shipment } from '@/lib/shipments';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -32,6 +34,17 @@ export async function saveWidget(f: FormData) {
   if (w.enabled && w.type === 'embed' && !/<script/i.test(w.embed)) redirect('/admin/widget?err=' + encodeURIComponent('Paste the full embed code from your chat provider (it should contain a <script> tag).'));
   await putWidget(w);
   redirect('/admin/widget?saved=1');
+}
+
+// ---- contact details shown on the website ----
+export async function saveSite(f: FormData) {
+  await requireAdmin();
+  const phone = str(f, 'phone');
+  if (!/^\+?[\d\s().-]{6,25}$/.test(phone)) redirect('/admin/site?err=' + encodeURIComponent('Enter a valid phone number, e.g. +31 97 010 2111.'));
+  await putSite({ phone });
+  revalidateTag('site', { expire: 0 });
+  revalidatePath('/', 'layout');
+  redirect('/admin/site?saved=1');
 }
 
 // ---- bulk actions on the shipment list ----

@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, ChevronRight, Home, Info, Mail, Menu, Newspaper, PackageSearch, Phone, Ship, X } from 'lucide-react';
+import { Briefcase, ChevronRight, CircleHelp, Home, Images, Info, Mail, Menu, Newspaper, PackageSearch, Phone, Ship, X } from 'lucide-react';
 
-const icons: Record<string, React.ElementType> = { '/': Home, '/services': Ship, '/track': PackageSearch, '/about': Info, '/contact': Mail, '/news': Newspaper, '/careers': Briefcase };
+const icons: Record<string, React.ElementType> = { '/': Home, '/services': Ship, '/track': PackageSearch, '/about': Info, '/contact': Mail, '/news': Newspaper, '/careers': Briefcase, '/gallery': Images, '/faq': CircleHelp };
 
 export default function MobileMenu({ nav, phone }: { nav: string[][]; phone: string }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export default function MobileMenu({ nav, phone }: { nav: string[][]; phone: str
             })}
           </nav>
           <div className="grid grid-cols-2 gap-3 border-t border-white/10 p-4">
-            <a href={`tel:${phone}`} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-semibold"><Phone size={16} />Call us</a>
+            <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-semibold"><Phone size={16} />Call us</a>
             <Link href="/track" onClick={() => setOpen(false)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-navy"><PackageSearch size={16} />Track</Link>
           </div>
         </div>

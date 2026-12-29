@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import VideoSection from '@/components/VideoSection';
 import { ArrowRight, Check, Clock, FileText, Globe, Package, Play, ShieldCheck, Star, Truck, UserCheck, Users, Hash, MapPin, Receipt, Building2, HardHat } from 'lucide-react';
 import TrackBox from '@/components/TrackBox';
 import CtaBand from '@/components/CtaBand';
@@ -24,9 +25,9 @@ export default function Home() {
           <h1 className="mt-4 max-w-xl text-5xl font-extrabold leading-[1.05] text-navy md:text-[52px]">Global Shipping. Personal Commitment.</h1>
           <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-600">Reliable and efficient shipping solutions across the world. We deliver your cargo safely, on time, every time.</p>
           <div className="mt-6 flex flex-wrap gap-6">
-            {[[ShieldCheck, 'Secure', 'Your Cargo'], [Clock, 'Fast', 'Delivery'], [Globe, 'Worldwide', 'Coverage']].map(([I, a, b]) => {
+            {[[ShieldCheck, 'Secure', 'Your Cargo', '/secure-cargo'], [Clock, 'Fast', 'Delivery', '/fast-delivery'], [Globe, 'Worldwide', 'Coverage', '/worldwide-coverage']].map(([I, a, b, h]) => {
               const Icon = I as typeof Globe;
-              return <div key={a as string} className="flex items-center gap-2 text-[12px] leading-tight"><span className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Icon size={14} /></span><span><b className="block">{a as string}</b><span className="text-slate-500">{b as string}</span></span></div>;
+              return <Link key={a as string} href={h as string} className="group flex items-center gap-2 rounded-full bg-white/85 py-1 pl-1 pr-4 text-[12px] leading-tight shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:bg-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-brand"><Icon size={14} /></span><span><b className="block">{a as string}</b><span className="text-slate-600">{b as string}</span></span><ArrowRight size={12} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand" /></Link>;
             })}
           </div>
           <div className="mt-12"><TrackBox /></div>
@@ -115,20 +116,7 @@ export default function Home() {
       </section>
 
       {/* Video */}
-      <section className="wrap py-20">
-        <div className="grid overflow-hidden rounded-3xl bg-navy text-white shadow-xl2 md:grid-cols-2">
-          <div className="p-10 md:p-14">
-            <p className="eyebrow">Our Commitment</p>
-            <h2 className="mt-3 text-3xl font-extrabold">See How We Deliver Excellence Every Day</h2>
-            <p className="mt-4 text-sm text-white/60">Watch our video to learn how we ensure safe, efficient, and reliable shipping solutions for businesses worldwide.</p>
-            <button className="btn btn-brand mt-8"><Play size={14} /> Watch Video</button>
-          </div>
-          <div className="relative min-h-64">
-            <Image src="/images/video-poster.jpeg" alt="Container terminal at dusk" fill className="object-cover" />
-            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-navy shadow-xl2"><Play size={22} /></span>
-          </div>
-        </div>
-      </section>
+      <VideoSection />
 
       {/* Testimonials */}
       <section className="pb-20">

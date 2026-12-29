@@ -4,14 +4,15 @@ import RouteMap from '@/components/RouteMap';
 import MapFrame from './MapFrame';
 import ProgressSteps from './ProgressSteps';
 import ShareButtons from './ShareButtons';
-import { company } from '@/lib/data';
+import { getCompany } from '@/lib/site';
 import { fmtDate, type Shipment } from '@/lib/shipments';
 
 const card = 'card p-5 lg:p-6';
 const h2 = 'mb-4 font-display text-base font-bold lg:text-lg';
 const tag = 'mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-500';
 
-export default function Result({ s }: { s: Shipment }) {
+export default async function Result({ s }: { s: Shipment }) {
+  const company = await getCompany();
   const cps = [...(s.checkpoints ?? [])].reverse();
   const details: [string, string][] = [
     ['From', `${s.origin.label}, ${s.origin.region}, ${s.origin.country}`], ['To', `${s.dest.label}, ${s.dest.region}, ${s.dest.country}`],

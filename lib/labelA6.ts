@@ -6,7 +6,7 @@ import { fmtDate, type Shipment } from './shipments';
 
 // A6 (105 x 148 mm) label for thermal printers. The barcode carries the plain tracking code (short, so bars stay wide enough
 // to scan at 203 dpi); the QR code opens the shipment page.
-export async function buildLabelA6(s: Shipment, trackUrl: string): Promise<Uint8Array> {
+export async function buildLabelA6(s: Shipment, trackUrl: string, phone = company.phone): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`A6 label ${s.code}`);
   const W = 298, H = 420, page = pdf.addPage([W, H]);
@@ -31,7 +31,7 @@ export async function buildLabelA6(s: Shipment, trackUrl: string): Promise<Uint8
 
   // header
   text('VLIET SHIPPING C.V.', L + 10, top + 10, 11, bold, navy, 'l', 0, 0.6);
-  text(`${company.phone}`, L + 10, top + 25, 6.5, reg, slate);
+  text(`${phone}`, L + 10, top + 25, 6.5, reg, slate);
   page.drawRectangle({ x: R - 56, y: Y(top + 30), width: 46, height: 20, color: navy });
   text(s.mode, R - 56, top + 15, 10, bold, white, 'c', 46, 2);
   text(fmtDate(s.date), R - 96, top + 33, 6.5, reg, navy, 'r', 86);

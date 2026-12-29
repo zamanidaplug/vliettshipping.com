@@ -1,12 +1,13 @@
 import { Mail, MapPin, Phone, Clock } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import ContactForm from '@/components/ContactForm';
-import { company } from '@/lib/data';
+import { getCompany, telHref } from '@/lib/site';
 
 export const metadata = { title: 'Contact Us' };
 
-export default function Contact() {
-  const items = [[Phone, 'Call Us', company.phone, `tel:${company.phone}`], [Mail, 'Email Us', company.email, `mailto:${company.email}`], [MapPin, 'Visit Us', company.address, undefined]] as const;
+export default async function Contact() {
+  const company = await getCompany();
+  const items = [[Phone, 'Call Us', company.phone, telHref(company.phone)], [Mail, 'Email Us', company.email, `mailto:${company.email}`], [MapPin, 'Visit Us', company.address, undefined]] as const;
   return (
     <main>
       <PageHero eyebrow="Contact Us" title="Let's Move Your Cargo" text="Request a quote, ask about a shipment, or just say hello. We respond to every enquiry within one business hour (Mon–Fri 08:00–18:00 CET)." />

@@ -8,7 +8,7 @@ const TITLE = { AIR: 'AIR WAYBILL', SEA: 'SEA WAYBILL', ROAD: 'ROAD CONSIGNMENT 
 // ponytail: generic terms text; have your lawyer replace it with your real conditions of carriage.
 const TERMS = 'The shipper certifies that the particulars above are correct and that the goods are properly described, packed and marked, and are not prohibited or dangerous unless declared. Carriage is subject to the carrier\'s standard terms and conditions of carriage. Freight charges are as per the invoice referenced above. The carrier is not liable for delay or for loss or damage beyond the limits set out in those conditions. Signature of the consignee confirms receipt of the goods in good order unless noted otherwise.';
 
-export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trackUrl): Promise<Uint8Array> {
+export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trackUrl, phone = company.phone): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Waybill ${s.code}`);
   const page = pdf.addPage([595, 842]);
@@ -42,7 +42,7 @@ export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trac
   // header
   text('VLIET SHIPPING C.V.', L + 18, top + 18, 18, bold, navy, 1);
   text(`${company.address ?? ''}`.slice(0, 80), L + 18, top + 44, 8, reg, slate);
-  text(`${company.phone} · ${company.email}`, L + 18, top + 56, 8, reg, slate);
+  text(`${phone} · ${company.email}`, L + 18, top + 56, 8, reg, slate);
   const title = TITLE[s.mode] ?? 'WAYBILL', tw = bold.widthOfTextAtSize(title, 13) + 4 * title.length + 28;
   page.drawRectangle({ x: R - tw - 14, y: Y(top + 40), width: tw, height: 30, color: navy });
   text(title, R - tw - 14, top + 18, 13, bold, white, 4, 'c', tw);

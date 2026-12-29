@@ -15,7 +15,7 @@ export function code128(text: string): number[] {
 
 export const navy = rgb(0.035, 0.07, 0.14), brand = rgb(0.957, 0.663, 0), slate = rgb(0.39, 0.45, 0.55), tint = rgb(0.937, 0.953, 0.976), white = rgb(1, 1, 1);
 
-export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackUrl): Promise<Uint8Array> {
+export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackUrl, phone = company.phone): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Shipping label ${s.code}`);
   const page = pdf.addPage([595, 842]);
@@ -38,7 +38,7 @@ export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackU
 
   // header
   text('VLIET SHIPPING C.V.', L + 18, top + 22, 20, bold, navy, 1);
-  text(`${company.phone} · ${company.email}`, L + 18, top + 50, 8, reg, slate);
+  text(`${phone} · ${company.email}`, L + 18, top + 50, 8, reg, slate);
   page.drawRectangle({ x: R - 118, y: Y(top + 44), width: 100, height: 32, color: navy });
   text(s.mode, R - 118, top + 21, 14, bold, white, 4, 'c', 100);
   text(fmtDate(s.date), R - 118, top + 56, 9, reg, navy, 0, 'r', 100);

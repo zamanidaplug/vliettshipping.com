@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { Phone, Globe } from 'lucide-react';
 import Logo from './Logo';
 import MobileMenu from './MobileMenu';
-import { company } from '@/lib/data';
+import { getCompany, telHref } from '@/lib/site';
 
-const nav = [['Home', '/'], ['Services', '/services'], ['Track Shipment', '/track'], ['About Us', '/about'], ['Contact Us', '/contact'], ['News', '/news'], ['Careers', '/careers']];
+const nav = [['Home', '/'], ['Services', '/services'], ['Track Shipment', '/track'], ['About Us', '/about'], ['Contact Us', '/contact'], ['News', '/news'], ['Careers', '/careers'], ['Gallery', '/gallery'], ['FAQ', '/faq']];
 
-export default function Header() {
+export default async function Header() {
+  const company = await getCompany();
   return (
     <header className="sticky top-0 z-50 bg-navy shadow-lg">
       <div className="wrap relative flex h-16 items-center justify-between">
@@ -21,7 +22,7 @@ export default function Header() {
           </div>
         </nav>
         <div className="hidden items-center gap-5 text-[13px] text-white/80 lg:flex">
-          <a href={`tel:${company.phone}`} className="flex items-center gap-2 hover:text-brand"><Phone size={14} />{company.phone}</a>
+          <a href={telHref(company.phone)} className="flex items-center gap-2 hover:text-brand"><Phone size={14} />{company.phone}</a>
           <span className="flex items-center gap-1"><Globe size={14} />EN</span>
         </div>
         <MobileMenu nav={nav} phone={company.phone} />

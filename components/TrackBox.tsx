@@ -1,8 +1,9 @@
 import { Package, Search, Headphones, ArrowRight } from 'lucide-react';
-import { company } from '@/lib/data';
+import { getCompany, telHref } from '@/lib/site';
 
 // Plain GET form: works without JS, hands off to /track
-export default function TrackBox() {
+export default async function TrackBox() {
+  const company = await getCompany();
   return (
     <form action="/track" className="relative z-10 grid gap-5 rounded-2xl bg-navy p-6 text-white shadow-xl2 md:grid-cols-[1fr_auto] md:items-center md:gap-x-4 lg:grid-cols-[300px_1fr_auto] lg:gap-x-6">
       <div className="flex gap-3 md:col-span-2 lg:col-span-1">
@@ -10,7 +11,7 @@ export default function TrackBox() {
         <div>
           <h2 className="text-[15px] font-bold">Track Your Shipment</h2>
           <p className="mt-1 text-[12px] leading-relaxed text-white/60 md:max-w-md">Enter your tracking code to get real-time updates on your shipment.</p>
-          <p className="mt-3 text-[11px] leading-relaxed text-white/60"><Headphones size={12} className="mr-1 inline align-[-2px] text-brand" />Need help? Contact us at <a href={`tel:${company.phone}`} className="whitespace-nowrap font-semibold text-brand">{company.phone}</a></p>
+          <p className="mt-3 text-[11px] leading-relaxed text-white/60"><Headphones size={12} className="mr-1 inline align-[-2px] text-brand" />Need help? Contact us at <a href={telHref(company.phone)} className="whitespace-nowrap font-semibold text-brand">{company.phone}</a></p>
         </div>
       </div>
       <div className="relative">

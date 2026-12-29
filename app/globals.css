@@ -30,3 +30,8 @@
 }
 
 @keyframes sheet-up { from { transform: translateY(48px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes drift { from { transform: translateX(-12%); } to { transform: translateX(112%); } }
+@keyframes dash-flow { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) { .motion-safe-anim { animation: none !important; } }
