@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { STATUSES, fmtDate, getShipment } from '@/lib/shipments';
 import ShipmentForm from '@/components/admin/ShipmentForm';
 import Msg from '@/components/admin/Msg';
+import CopyCode from '@/components/CopyCode';
 import DeleteButton from '@/components/admin/DeleteButton';
 import { addCheckpoint, deleteCheckpoint, deleteShipment } from '../actions';
 
@@ -17,7 +18,7 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">{s.code}</h1>
+        <h1 className="font-display text-2xl font-bold"><CopyCode code={s.code} /></h1>
         <div className="flex gap-3 text-sm font-semibold">
           <a href={`/api/label/${s.code}`} className="underline">Label PDF</a>
           <a href={`/api/waybill/${s.code}`} className="underline">Waybill PDF</a>

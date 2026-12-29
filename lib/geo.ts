@@ -12,8 +12,10 @@ function getRings(): Ring[] {
   const geoms = f.type === 'FeatureCollection' ? f.features.map((x: any) => x.geometry) : [f.geometry];
   const polys: [number, number][][][] = geoms.flatMap((g: any) => (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]));
   rings = polys.map((p) => {
-    const pts = p[0]; // outer ring only (lakes ignored)
-    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    let pts = p[0]; // outer ring only (lakes ignored)
+    let xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    // rings that straddle the antimeridian (Chukotka) would draw a line across the world: unwrap them to 0..360
+    if (Math.max(...xs) - Math.min(...xs) > 180 && Math.min(...ys) > -60) { pts = pts.map(([x, y]) => [x < -100 ? x + 360 : x, y]); xs = pts.map((q) => q[0]); }
     return { pts, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as Ring['b'] };
   });
   return rings;
@@ -28,9 +30,9 @@ export function mapView(pts: LL[], w: number, h: number) {
   const P = (p: LL) => ({ x: w / 2 + (p.lng - lng0) * cos * k, y: h / 2 - (p.lat - lat0) * k });
   const dLng = w / (k * cos) / 2, dLat = h / k / 2;
   const v = [lng0 - dLng, lat0 - dLat, lng0 + dLng, lat0 + dLat];
-  const land = getRings()
-    .filter((r) => r.b[0] < v[2] && r.b[2] > v[0] && r.b[1] < v[3] && r.b[3] > v[1])
-    .map((r) => 'M' + r.pts.map(([lng, lat]) => { const q = P({ lat, lng }); return `${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }).join('L') + 'Z')
+  const land = [0, -360].flatMap((off) => getRings()
+    .filter((r) => r.b[0] + off < v[2] && r.b[2] + off > v[0] && r.b[1] < v[3] && r.b[3] > v[1])
+    .map((r) => 'M' + r.pts.map(([lng, lat]) => { const q = P({ lat, lng: lng + off }); return `${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }).join('L') + 'Z'))
     .join('');
   return { P, land };
 }

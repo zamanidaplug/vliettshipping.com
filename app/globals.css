@@ -28,3 +28,5 @@
   .card { background: #fff; border-radius: 16px; box-shadow: var(--shadow-card); }
   .wrap { margin: 0 auto; max-width: 1200px; padding: 0 24px; }
 }
+
+@keyframes sheet-up { from { transform: translateY(48px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }

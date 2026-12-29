@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { fmtDate, listShipments } from '@/lib/shipments';
 import Msg from '@/components/admin/Msg';
 import DeleteButton from '@/components/admin/DeleteButton';
+import CopyCode from '@/components/CopyCode';
 import { deleteShipment } from './actions';
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
@@ -27,7 +28,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </div>
               <ChevronRight className="shrink-0 text-slate-400" />
             </Link>
-            <DeleteButton action={deleteShipment} code={s.code} className="h-full border-l border-slate-100 px-4 text-xs">Delete</DeleteButton>
+            <div className="flex flex-col items-center justify-center gap-1 border-l border-slate-100 px-2"><CopyCode code={s.code} iconOnly /><DeleteButton action={deleteShipment} code={s.code} className="px-2 py-1 text-xs">Delete</DeleteButton></div>
           </li>
         ))}
         {!list.length && <li className="card p-8 text-center text-sm text-slate-500">No shipments yet.</li>}
@@ -39,7 +40,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <tbody>
             {list.map((s) => (
               <tr key={s.code} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-semibold"><Link href={`/admin/${s.code}`} className="text-navy underline">{s.code}</Link></td>
+                <td className="px-4 py-3 font-semibold"><span className="inline-flex items-center gap-1"><Link href={`/admin/${s.code}`} className="text-navy underline">{s.code}</Link><CopyCode code={s.code} iconOnly /></span></td>
                 <td className="px-4 py-3">{s.to.name}</td>
                 <td className="px-4 py-3">{s.origin.label} → {s.dest.label}</td>
                 <td className="px-4 py-3">{s.status}</td>
