@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { checkLogin, endSession, hashPassword, requireAdmin, setAdmin, startSession, verifyPassword } from '@/lib/auth';
-import { geocode } from '@/lib/geocode';
+import { geocode, locate } from '@/lib/geocode';
 import { getShipment, newCode, putShipment, removeShipment, type Checkpoint, type Place, type Shipment } from '@/lib/shipments';
 import { sql } from '@/lib/shipments';
 
@@ -17,31 +17,37 @@ export async function login(f: FormData) {
 }
 export async function logout() { await endSession(); redirect('/admin/login'); }
 
-// Blank coordinates are looked up from the place name.
+// The map pin comes from the form (found as the admin typed); if it is missing, look the address up now.
 async function place(f: FormData, p: 'origin' | 'dest'): Promise<Place> {
-  const base = { country: str(f, `${p}Country`), region: str(f, `${p}Region`), label: str(f, `${p}Label`) };
-  let lat = parseFloat(str(f, `${p}Lat`)), lng = parseFloat(str(f, `${p}Lng`));
+  const label = str(f, p);
+  let lat = parseFloat(str(f, `${p}Lat`)), lng = parseFloat(str(f, `${p}Lng`)), country = str(f, `${p}Country`), city = str(f, `${p}City`);
   if (isNaN(lat) || isNaN(lng)) {
-    const q = [base.label, base.region, base.country].filter(Boolean).join(', ');
-    const g = await geocode(q);
-    if (!g) back('/admin/' + (str(f, 'orig') || 'new'), `Could not find coordinates for "${q}". Enter latitude and longitude manually.`);
-    lat = g!.lat; lng = g!.lng;
+    const g = await geocode(label);
+    if (!g) back('/admin/' + (str(f, 'orig') || 'new'), `Could not find "${label}" on the map. Add the city or country, or paste a pin from Google Maps.`);
+    ({ lat, lng, country, city } = g!);
   }
-  return { ...base, lat, lng };
+  return { label, lat, lng, country, city };
+}
+
+/** Called by the form's map field: finds a typed address, or reads a pasted Google Maps pin. */
+export async function locatePlace(label: string, pin: string) {
+  await requireAdmin();
+  return locate(label.slice(0, 300), pin.slice(0, 500));
 }
 
 export async function saveShipment(f: FormData) {
   await requireAdmin();
   const orig = str(f, 'orig'), old = orig ? await getShipment(orig) : undefined;
   if (orig && !old) back('/admin', 'Shipment not found.');
+  const qty = parseInt(str(f, 'qty'));
   const s: Shipment = {
     code: old?.code ?? newCode(),
-    mode: (str(f, 'mode') as Shipment['mode']) || 'AIR', date: str(f, 'date'), status: str(f, 'status'),
+    mode: (str(f, 'mode') as Shipment['mode']) || 'AIR', date: old?.date ?? new Date().toISOString().slice(0, 10), status: str(f, 'status') || 'Booked',
     origin: await place(f, 'origin'), dest: await place(f, 'dest'),
-    to: { name: str(f, 'toName'), address: str(f, 'toAddress'), city: str(f, 'toCity'), country: str(f, 'toCountry'), phone: str(f, 'toPhone') },
-    from: { name: str(f, 'fromName'), address: str(f, 'fromAddress') },
-    pieces: Math.max(1, parseInt(str(f, 'pieces')) || 1), weight: str(f, 'weight'), pkg: str(f, 'pkg'), reference: str(f, 'reference'), contents: str(f, 'contents'),
-    eta: str(f, 'eta'), amount: str(f, 'amount'), payment: (str(f, 'payment') as Shipment['payment']) || 'Unpaid', notes: str(f, 'notes'),
+    from: { name: str(f, 'fromName'), email: str(f, 'fromEmail'), phone: str(f, 'fromPhone') },
+    to: { name: str(f, 'toName'), phone: str(f, 'toPhone'), email: str(f, 'toEmail') },
+    qty: qty > 0 ? qty : undefined, weight: str(f, 'weight'), pkg: str(f, 'pkg'), contents: str(f, 'contents'),
+    amount: str(f, 'amount'), payment: (str(f, 'payment') as Shipment['payment']) || 'Unpaid', notes: str(f, 'notes'),
     checkpoints: old?.checkpoints ?? [],
   };
   await putShipment(s);

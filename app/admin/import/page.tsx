@@ -18,7 +18,7 @@ export default async function Import({ searchParams }: { searchParams: Promise<{
       </section>
       <section className="card p-6">
         <h2 className="mb-2 font-display text-lg font-bold">Import</h2>
-        <p className="mb-4 text-sm text-slate-500">Up to 100 rows. A row with an existing <b>code</b> updates that shipment (checkpoints are kept); any other row creates a new shipment with a new tracking code. Leave latitude/longitude blank and places are found automatically (this takes about a second per new place).</p>
+        <p className="mb-4 text-sm text-slate-500">Up to 100 rows. A row with an existing <b>code</b> updates that shipment (checkpoints are kept); any other row creates a new shipment with a new tracking code. Origin and destination can be any address or place; the map pin is found automatically (about a second per new place).</p>
         <a href="/admin/export?template=1" className="mb-4 inline-block text-sm font-semibold underline">Download the CSV template</a>
         <form action={importCsv} className="flex flex-wrap items-center gap-3">
           <input type="file" name="file" accept=".csv,text/csv" required className="text-sm" />

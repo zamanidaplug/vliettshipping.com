@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
-import { fmtDate, listShipments } from '@/lib/shipments';
+import { fmtDate, listShipments, short } from '@/lib/shipments';
 import Msg from '@/components/admin/Msg';
 import DeleteButton from '@/components/admin/DeleteButton';
 import CopyCode from '@/components/CopyCode';
@@ -27,7 +27,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{s.code}</p>
                 <p className="truncate text-sm text-slate-600">{s.to.name}</p>
-                <p className="truncate text-xs text-slate-500">{s.origin.label} → {s.dest.label}</p>
+                <p className="truncate text-xs text-slate-500">{short(s.origin)} → {short(s.dest)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-brand/15 px-2 py-0.5 font-bold">{s.status}</span><span className="text-slate-500">{fmtDate(s.date)}</span></div>
               </div>
               <ChevronRight className="shrink-0 text-slate-400" />
@@ -47,7 +47,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                 <td className="py-3 pl-4"><input type="checkbox" name="codes" value={s.code} form="bulk" aria-label={`Select ${s.code}`} className="h-4 w-4 accent-[#f4a900]" /></td>
                 <td className="px-4 py-3 font-semibold"><span className="inline-flex items-center gap-1"><Link href={`/admin/${s.code}`} className="text-navy underline">{s.code}</Link><CopyCode code={s.code} iconOnly /></span></td>
                 <td className="px-4 py-3">{s.to.name}</td>
-                <td className="px-4 py-3">{s.origin.label} → {s.dest.label}</td>
+                <td className="px-4 py-3">{short(s.origin)} → {short(s.dest)}</td>
                 <td className="px-4 py-3">{s.status}</td>
                 <td className="px-4 py-3">{fmtDate(s.date)}</td>
                 <td className="px-4 py-3">{s.payment ?? '—'}</td>

@@ -7,7 +7,7 @@ import { parseCsv } from '@/lib/csv';
 import { putWidget, type Widget } from '@/lib/widget';
 import { normalizePhone, putSite } from '@/lib/site';
 import { revalidateTag } from 'next/cache';
-import { getShipment, newCode, putShipment, sql, STATUSES, type Shipment } from '@/lib/shipments';
+import { getShipment, newCode, putShipment, sql, STATUSES, type Place, type Shipment } from '@/lib/shipments';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -74,10 +74,9 @@ export async function bulkDelete(f: FormData) {
   redirect(`/admin?ok=${encodeURIComponent(`Deleted ${list.length} shipment(s).`)}`);
 }
 
-// ---- CSV import ----
-const iso = (v: string, fallback = '') => { if (!v) return fallback; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); const d = new Date(v); return isNaN(+d) ? fallback : d.toISOString().slice(0, 10); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// ---- CSV import ----
 export async function importCsv(f: FormData) {
   await requireAdmin();
   const file = f.get('file');
@@ -87,18 +86,12 @@ export async function importCsv(f: FormData) {
   if (!rows.length) redirect('/admin/import?err=' + encodeURIComponent('The file has no rows.'));
   if (rows.length > 100) redirect('/admin/import?err=' + encodeURIComponent('Maximum 100 rows per import.'));
 
-  const cache = new Map<string, { lat: number; lng: number } | undefined>();
-  const place = async (r: Record<string, string>, p: 'origin' | 'dest') => {
-    const base = { country: r[`${p}_country`] ?? '', region: r[`${p}_region`] ?? '', label: r[`${p}_label`] ?? '' };
-    let lat = parseFloat(r[`${p}_lat`]), lng = parseFloat(r[`${p}_lng`]);
-    if (isNaN(lat) || isNaN(lng)) {
-      const q = [base.label, base.region, base.country].filter(Boolean).join(', ');
-      if (!cache.has(q)) { if (cache.size) await sleep(1100); cache.set(q, q ? await geocode(q) : undefined); }
-      const g = cache.get(q);
-      if (!g) return undefined;
-      ({ lat, lng } = g);
-    }
-    return { ...base, lat, lng };
+  const cache = new Map<string, Place | undefined>();
+  const place = async (label: string | undefined, old?: Place) => {
+    const q = (label ?? '').trim();
+    if (!q || q === old?.label) return old;
+    if (!cache.has(q)) { if (cache.size) await sleep(1100); const g = await geocode(q); cache.set(q, g && { label: q, lat: g.lat, lng: g.lng, country: g.country, city: g.city }); }
+    return cache.get(q);
   };
 
   let done = 0; const problems: string[] = [];
@@ -106,18 +99,18 @@ export async function importCsv(f: FormData) {
     const n = i + 2; // spreadsheet row number (header is row 1)
     try {
       const old = r.code ? await getShipment(r.code) : undefined;
-      const origin = (await place(r, 'origin')) ?? old?.origin, dest = (await place(r, 'dest')) ?? old?.dest;
-      if (!origin || !dest) { problems.push(`row ${n}: place not found`); continue; }
-      if (!(r.to_name || old) || !(r.contents || old)) { problems.push(`row ${n}: to_name and contents are required`); continue; }
-      const pick = <T,>(v: string | undefined, o: T | undefined, d: T) => (v !== undefined && v !== '' ? (v as unknown as T) : (o ?? d));
+      const origin = await place(r.origin, old?.origin), dest = await place(r.destination, old?.dest);
+      if (!origin || !dest) { problems.push(`row ${n}: origin or destination not found on the map`); continue; }
+      if (!(r.to_name || old) || !(r.from_name || old)) { problems.push(`row ${n}: from_name and to_name are required`); continue; }
+      const pick = (v: string | undefined, o: string | undefined) => (v !== undefined && v !== '' ? v : (o ?? ''));
       const s: Shipment = {
         code: old?.code ?? newCode(), mode: (['AIR', 'SEA', 'ROAD'].includes((r.mode ?? '').toUpperCase()) ? r.mode.toUpperCase() : old?.mode ?? 'AIR') as Shipment['mode'],
-        date: iso(r.date, old?.date ?? new Date().toISOString().slice(0, 10)), status: STATUSES.includes(r.status) ? r.status : old?.status ?? 'Booked', eta: iso(r.eta, old?.eta ?? ''),
+        date: old?.date ?? new Date().toISOString().slice(0, 10), status: STATUSES.includes(r.status) ? r.status : old?.status ?? 'Booked',
         origin, dest,
-        to: { name: pick(r.to_name, old?.to.name, ''), address: pick(r.to_address, old?.to.address, ''), city: pick(r.to_city, old?.to.city, ''), country: pick(r.to_country, old?.to.country, ''), phone: pick(r.to_phone, old?.to.phone, '') },
-        from: { name: pick(r.from_name, old?.from.name, ''), address: pick(r.from_address, old?.from.address, '') },
-        pieces: Math.max(1, parseInt(r.pieces) || old?.pieces || 1), weight: pick(r.weight, old?.weight, ''), pkg: pick(r.pkg, old?.pkg, 'Parcel'), reference: pick(r.reference, old?.reference, ''), contents: pick(r.contents, old?.contents, ''),
-        amount: pick(r.amount, old?.amount, ''), payment: (['Unpaid', 'Partial', 'Paid'].includes(r.payment) ? r.payment : old?.payment ?? 'Unpaid') as Shipment['payment'], notes: pick(r.notes, old?.notes, ''),
+        from: { name: pick(r.from_name, old?.from.name), email: pick(r.from_email, old?.from.email), phone: pick(r.from_phone, old?.from.phone) },
+        to: { name: pick(r.to_name, old?.to.name), phone: pick(r.to_phone, old?.to.phone), email: pick(r.to_email, old?.to.email) },
+        qty: parseInt(r.qty) > 0 ? parseInt(r.qty) : old?.qty, weight: pick(r.weight, old?.weight), pkg: pick(r.pkg, old?.pkg), contents: pick(r.contents, old?.contents),
+        amount: pick(r.amount, old?.amount), payment: (['Unpaid', 'Partial', 'Paid'].includes(r.payment) ? r.payment : old?.payment ?? 'Unpaid') as Shipment['payment'], notes: pick(r.notes, old?.notes),
         checkpoints: old?.checkpoints ?? [],
       };
       await putShipment(s);

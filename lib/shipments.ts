@@ -1,16 +1,32 @@
 import { neon } from '@neondatabase/serverless';
 
-export type Place = { country: string; region: string; label: string; lat: number; lng: number };
+// origin = the sender's location, dest = the delivery address; both are free text pinned on the map.
+export type Place = { label: string; lat: number; lng: number; country?: string; city?: string };
 export type Checkpoint = { at: string; location: string; status: string; note?: string; lat?: number; lng?: number };
 export type Shipment = {
   code: string; mode: 'AIR' | 'SEA' | 'ROAD'; date: string; status: string;
   origin: Place; dest: Place;
-  to: { name: string; address: string; city: string; country: string; phone: string };
-  from: { name: string; address: string };
-  pieces: number; weight: string; pkg: string; reference: string; contents: string;
-  eta?: string; amount?: string; payment?: 'Unpaid' | 'Partial' | 'Paid'; notes?: string; // notes + amount are admin-only
+  from: { name: string; email: string; phone?: string };
+  to: { name: string; phone: string; email: string };
+  qty?: number; weight?: string; pkg?: string; contents?: string; // package details are all optional
+  amount?: string; payment?: 'Unpaid' | 'Partial' | 'Paid'; notes?: string; // notes + amount are admin-only
   checkpoints?: Checkpoint[];
 };
+
+// short place name for maps and labels (the city when known, else the first part of the address)
+export const short = (p: Place) => p.city || p.label.split(',')[0].trim();
+
+// Shipments saved before the form was rebuilt had split address fields; fold them into the new shape on read.
+function norm(d: any): Shipment {
+  if (d.to && 'address' in d.to) {
+    const j = (...a: (string | undefined)[]) => a.filter(Boolean).join(', ');
+    d.dest = { ...d.dest, city: d.dest.label, label: j(d.to.address, d.to.city, d.to.country) || d.dest.label };
+    d.origin = { ...d.origin, city: d.origin.label, label: j(d.from?.address, d.origin.label, d.origin.country) };
+    d.qty ??= d.pieces;
+  }
+  d.from = { email: '', ...d.from }; d.to = { email: '', ...d.to };
+  return d;
+}
 
 export { STATUSES } from './statuses';
 
@@ -18,11 +34,11 @@ export const sql = neon(process.env.DATABASE_URL!);
 
 export async function getShipment(code: string): Promise<Shipment | undefined> {
   const rows = await sql`select data from shipments where lower(code) = lower(${code.trim()})`;
-  return rows[0]?.data as Shipment | undefined;
+  return rows[0] ? norm(rows[0].data) : undefined;
 }
 
 export async function listShipments(): Promise<Shipment[]> {
-  return (await sql`select data from shipments order by created_at desc`).map((r) => r.data as Shipment);
+  return (await sql`select data from shipments order by created_at desc`).map((r) => norm(r.data));
 }
 
 export async function putShipment(s: Shipment) {

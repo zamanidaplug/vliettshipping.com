@@ -1,10 +1,11 @@
 import { saveShipment } from '@/app/admin/actions';
-import { STATUSES, toISODate, type Shipment } from '@/lib/shipments';
+import { STATUSES, type Shipment } from '@/lib/shipments';
+import PlaceField from './PlaceField';
 
 const input = 'h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand';
-const F = ({ label, name, v, type = 'text', req, ph }: { label: string; name: string; v?: string | number; type?: string; req?: boolean; ph?: string }) => (
-  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">{label}
-    <input name={name} type={type} defaultValue={v} required={req} placeholder={ph} step="any" className={`${input} mt-1 text-navy normal-case tracking-normal font-normal`} />
+const F = ({ label, name, v, type = 'text', req, ph, list }: { label: string; name: string; v?: string | number; type?: string; req?: boolean; ph?: string; list?: string }) => (
+  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">{label}{!req && <span className="ml-1 font-normal normal-case tracking-normal text-slate-400">(optional)</span>}
+    <input name={name} type={type} defaultValue={v} required={req} placeholder={ph} list={list} maxLength={300} className={`${input} mt-1 text-navy normal-case tracking-normal font-normal`} />
   </label>
 );
 const S = ({ label, name, v, opts }: { label: string; name: string; v?: string; opts: string[] }) => (
@@ -20,39 +21,30 @@ export default function ShipmentForm({ s }: { s?: Shipment }) {
   return (
     <form action={saveShipment} className="space-y-6">
       <input type="hidden" name="orig" defaultValue={s?.code} />
+      <Sec title="Sender">
+        <F label="Name" name="fromName" v={s?.from.name} req />
+        <F label="Email" name="fromEmail" type="email" v={s?.from.email} req />
+        <F label="Phone" name="fromPhone" type="tel" v={s?.from.phone} />
+        <span className="hidden sm:block" />
+        <PlaceField name="origin" title="Sender location (origin)" placeholder="Street, city, country: any address or place" value={s?.origin} />
+      </Sec>
+      <Sec title="Receiver">
+        <F label="Name" name="toName" v={s?.to.name} req />
+        <F label="Phone" name="toPhone" type="tel" v={s?.to.phone} req />
+        <F label="Email" name="toEmail" type="email" v={s?.to.email} req />
+        <span className="hidden sm:block" />
+        <PlaceField name="dest" title="Delivery address (destination)" placeholder="Street, city, country: any address or place" value={s?.dest} />
+      </Sec>
       <Sec title="Shipment">
-        <S label="Mode" name="mode" v={s?.mode} opts={['AIR', 'SEA', 'ROAD']} />
-        <F label="Ship date" name="date" type="date" v={toISODate(s?.date) || new Date().toISOString().slice(0, 10)} req />
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Mode
+          <select name="mode" defaultValue={s?.mode} className={`${input} mt-1 text-navy normal-case tracking-normal font-normal`}>{(['AIR', 'SEA', 'ROAD'] as const).map((o) => <option key={o}>{o}</option>)}</select>
+        </label>
         <S label="Status" name="status" v={s?.status} opts={STATUSES} />
-        <F label="Estimated delivery" name="eta" type="date" v={toISODate(s?.eta)} />
-        <F label="Pieces" name="pieces" type="number" v={s?.pieces ?? 1} req />
-        <F label="Weight" name="weight" v={s?.weight} ph="2 kg" req />
-        <F label="Package type" name="pkg" v={s?.pkg ?? 'Parcel'} req />
-        <F label="Reference" name="reference" v={s?.reference} />
-        <div className="sm:col-span-2"><F label="Contents" name="contents" v={s?.contents} req /></div>
-      </Sec>
-      <Sec title="Origin (shipper)">
-        <F label="Country" name="originCountry" v={s?.origin.country} req />
-        <F label="State / region" name="originRegion" v={s?.origin.region} req />
-        <F label="City / place (used on the map)" name="originLabel" v={s?.origin.label} req />
-        <span />
-        <F label="Latitude (blank = auto-find)" name="originLat" type="number" v={s?.origin.lat} />
-        <F label="Longitude (blank = auto-find)" name="originLng" type="number" v={s?.origin.lng} />
-        <F label="Sender name" name="fromName" v={s?.from.name} req />
-        <F label="Sender address" name="fromAddress" v={s?.from.address} req />
-      </Sec>
-      <Sec title="Destination (receiver)">
-        <F label="Country" name="destCountry" v={s?.dest.country} req />
-        <F label="State / region" name="destRegion" v={s?.dest.region} req />
-        <F label="City / place (used on the map)" name="destLabel" v={s?.dest.label} req />
-        <span />
-        <F label="Latitude (blank = auto-find)" name="destLat" type="number" v={s?.dest.lat} />
-        <F label="Longitude (blank = auto-find)" name="destLng" type="number" v={s?.dest.lng} />
-        <F label="Receiver name" name="toName" v={s?.to.name} req />
-        <F label="Receiver phone" name="toPhone" v={s?.to.phone} />
-        <div className="sm:col-span-2"><F label="Street address" name="toAddress" v={s?.to.address} req /></div>
-        <F label="City line on label" name="toCity" v={s?.to.city} req />
-        <F label="Country line on label" name="toCountry" v={s?.to.country} req />
+        <F label="Package type" name="pkg" v={s?.pkg} ph="Parcel, Document, Pallet…" list="pkgs" />
+        <datalist id="pkgs">{['Parcel', 'Document', 'Box', 'Envelope', 'Pallet', 'Container'].map((o) => <option key={o} value={o} />)}</datalist>
+        <F label="Quantity" name="qty" type="number" v={s?.qty} ph="1" />
+        <F label="Weight" name="weight" v={s?.weight} ph="2 kg" />
+        <F label="Contents" name="contents" v={s?.contents} ph="What is inside" />
       </Sec>
       <Sec title="Invoice and notes (admin only, never shown to customers)">
         <F label="Amount" name="amount" v={s?.amount} ph="€250.00" />

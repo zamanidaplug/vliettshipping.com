@@ -2,7 +2,8 @@ import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { company } from './data';
 import { brand, code128, drawMap, navy, slate, tint, white } from './label';
-import { fmtDate, type Shipment } from './shipments';
+import { fmtDate, short, type Place, type Shipment } from './shipments';
+import { fit, lines, safe } from './pdfText';
 
 const TITLE = { AIR: 'AIR WAYBILL', SEA: 'SEA WAYBILL', ROAD: 'ROAD CONSIGNMENT NOTE' } as const;
 // ponytail: generic terms text; have your lawyer replace it with your real conditions of carriage.
@@ -18,6 +19,7 @@ export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trac
   const Y = (t: number) => H - t;
 
   const text = (t: string, x: number, topY: number, size: number, font: PDFFont, color = navy, space = 0, align: 'l' | 'c' | 'r' = 'l', box = 0) => {
+    t = safe(font, t);
     const w = font.widthOfTextAtSize(t, size) + space * (t.length - 1);
     let cx = align === 'l' ? x : align === 'c' ? x + (box - w) / 2 : x + box - w;
     if (!space) return page.drawText(t, { x: cx, y: Y(topY) - size * 0.8, size, font, color });
@@ -35,43 +37,48 @@ export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trac
   const row = (h: number, fn?: () => void) => { fn?.(); top += h; line(L, top, R, top); };
   const cells = (items: [string, string][], h: number) => row(h, () => {
     const cw = W / items.length;
-    items.forEach(([k, v], i) => { if (i) line(L + cw * i, top, L + cw * i, top + h); label(k, L + cw * i + 14, top + 9); text(v || '—', L + cw * i + 14, top + 22, 11, bold); });
+    items.forEach(([k, v], i) => { if (i) line(L + cw * i, top, L + cw * i, top + h); label(k, L + cw * i + 14, top + 9); const f = fit(bold, v || '-', 11, cw - 28, 7.5); text(f.t, L + cw * i + 14, top + 22, f.size, bold); });
   });
   const frameTop = top;
 
   // header
-  text('VLIET SHIPPING C.V.', L + 18, top + 18, 18, bold, navy, 1);
-  text(address.slice(0, 80), L + 18, top + 44, 8, reg, slate);
-  text(`${phone} · ${company.email}`, L + 18, top + 56, 8, reg, slate);
-  const title = TITLE[s.mode] ?? 'WAYBILL', tw = bold.widthOfTextAtSize(title, 13) + 4 * title.length + 28;
+  const title = TITLE[s.mode] ?? 'WAYBILL', tw = bold.widthOfTextAtSize(title, 13) + 2 * title.length + 28, hw = R - tw - 14 - (L + 18) - 14;
+  const nm = fit(bold, 'VLIET SHIPPING C.V.', 18, hw, 12); text('VLIET SHIPPING C.V.', L + 18, top + 18, nm.size, bold, navy, 1);
+  const ad = fit(reg, address, 8, hw, 6), ct = fit(reg, `${phone} · ${company.email}`, 8, hw, 6);
+  text(ad.t, L + 18, top + 44, ad.size, reg, slate);
+  text(ct.t, L + 18, top + 56, ct.size, reg, slate);
   page.drawRectangle({ x: R - tw - 14, y: Y(top + 40), width: tw, height: 30, color: navy });
-  text(title, R - tw - 14, top + 18, 13, bold, white, 4, 'c', tw);
+  text(title, R - tw - 14, top + 18, 13, bold, white, 2, 'c', tw);
   text(`Issued ${fmtDate(s.date)}`, R - 214, top + 52, 9, reg, navy, 0, 'r', 200);
   top += 72;
   page.drawRectangle({ x: L, y: Y(top + 5), width: W, height: 5, color: brand });
   top += 5;
 
-  cells([['Waybill no.', s.code], ['Ship date', fmtDate(s.date)], ['Reference', s.reference], ['Service', `${s.mode} · ${s.pkg}`]], 40);
+  cells([['Waybill no.', s.code], ['Ship date', fmtDate(s.date)], ['Service', [s.mode, s.pkg].filter(Boolean).join(' · ')], ['Status', s.status]], 40);
 
   // shipper | consignee
-  const mid = L + W / 2;
-  row(108, () => {
-    line(mid, top, mid, top + 108);
-    label('Shipper (from)', L + 14, top + 9);
-    text(s.from.name, L + 14, top + 24, 12.5, bold);
-    wrap(s.from.address, L + 14, top + 44, W / 2 - 28, 9.5, reg);
-    text(`${s.origin.label}, ${s.origin.region}, ${s.origin.country}`, L + 14, top + 82, 9.5, bold);
-    label('Consignee (to)', mid + 14, top + 9);
-    text(s.to.name, mid + 14, top + 24, 12.5, bold);
-    wrap(s.to.address, mid + 14, top + 44, W / 2 - 28, 9.5, reg);
-    text(`${s.to.city}, ${s.to.country}`, mid + 14, top + 72, 9.5, bold);
-    text(`Tel. ${s.to.phone || '—'}`, mid + 14, top + 88, 9, reg, slate);
+  const mid = L + W / 2, pw = W / 2 - 28;
+  const party = (title: string, name: string, place: string, phone: string | undefined, email: string, x: number) => {
+    label(title, x, top + 9);
+    const n = fit(bold, name, 12.5, pw, 9); text(n.t, x, top + 22, n.size, bold);
+    lines(reg, place, 9.5, pw, 3).forEach((l, i) => text(l, x, top + 42 + i * 12.5, 9.5, reg));
+    if (phone) { const p = fit(reg, `Tel. ${phone}`, 9, pw, 7); text(p.t, x, top + 84, p.size, reg, slate); }
+    if (email) { const e = fit(reg, email, 9, pw, 7); text(e.t, x, top + 96, e.size, reg, slate); }
+  };
+  row(112, () => {
+    line(mid, top, mid, top + 112);
+    party('Shipper (from)', s.from.name, s.origin.label, s.from.phone, s.from.email, L + 14);
+    party('Consignee (to)', s.to.name, s.dest.label, s.to.phone, s.to.email, mid + 14);
   });
 
-  cells([['Origin', `${s.origin.label}, ${s.origin.country}`], ['Destination', `${s.dest.label}, ${s.dest.country}`], ['Est. delivery', fmtDate(s.eta)], ['Status', s.status]], 40);
-  cells([['Pieces', String(s.pieces)], ['Gross weight', s.weight], ['Package type', s.pkg]], 40);
+  const where = (p: Place) => [short(p), p.country && p.country !== short(p) ? p.country : ''].filter(Boolean).join(', ');
+  cells([['Origin', where(s.origin)], ['Destination', where(s.dest)]], 40);
+  cells([['Quantity', s.qty ? String(s.qty) : ''], ['Gross weight', s.weight ?? ''], ['Package type', s.pkg ?? '']], 40);
 
-  row(52, () => { label('Description of goods', L + 14, top + 9); wrap(s.contents, L + 14, top + 24, W - 28, 11, bold); });
+  row(52, () => {
+    label('Description of goods', L + 14, top + 9);
+    lines(bold, s.contents || '-', 11, W - 28, 2).forEach((l, i) => text(l, L + 14, top + 24 + i * 13, 11, bold));
+  });
 
   // route map
   row(122, () => drawMap(page, reg, s, L + 14, top + 10, W - 28, 102, Y));
@@ -95,10 +102,9 @@ export async function buildWaybill(s: Shipment, trackUrl: string, scanUrl = trac
 
   // signatures
   const sh = 74, cw = W / 3;
-  ['Shipper signature and date', 'Carrier — Vliet Shipping C.V.', 'Consignee: received in good order, signature and date'].forEach((t, i) => {
+  ([['Shipper signature and date'], ['Carrier — Vliet Shipping C.V.'], ['Consignee: received in good', 'order, signature and date']] as string[][]).forEach((ls, i) => {
     if (i) line(L + cw * i, top, L + cw * i, top + sh);
-    label(t.length > 34 ? t.slice(0, 34) : t, L + cw * i + 10, top + 8);
-    if (t.length > 34) label(t.slice(34), L + cw * i + 10, top + 17);
+    ls.forEach((t, k) => label(t, L + cw * i + 10, top + 8 + k * 9));
     line(L + cw * i + 10, top + sh - 16, L + cw * (i + 1) - 10, top + sh - 16, 0.6);
   });
   top += sh;

@@ -21,6 +21,9 @@ function getRings(): Ring[] {
   return rings;
 }
 
+// drops points closer than half a pixel to the previous one (invisible, and keeps huge coastlines small enough for the PDF writer)
+const thin = (q: XY[]) => { const out: XY[] = []; for (const p of q) { const l = out[out.length - 1]; if (!l || Math.abs(p.x - l.x) + Math.abs(p.y - l.y) >= 0.5) out.push(p); } return out; };
+
 /** Fits all points into a w x h box (local equirectangular projection); returns a projector and the land path in box pixels, y down. */
 export function mapView(pts: LL[], w: number, h: number) {
   const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
@@ -30,9 +33,9 @@ export function mapView(pts: LL[], w: number, h: number) {
   const P = (p: LL) => ({ x: w / 2 + (p.lng - lng0) * cos * k, y: h / 2 - (p.lat - lat0) * k });
   const dLng = w / (k * cos) / 2, dLat = h / k / 2;
   const v = [lng0 - dLng, lat0 - dLat, lng0 + dLng, lat0 + dLat];
-  const land = [0, -360].flatMap((off) => getRings()
+  const land = [0, -360, 360].flatMap((off) => getRings()
     .filter((r) => r.b[0] + off < v[2] && r.b[2] + off > v[0] && r.b[1] < v[3] && r.b[3] > v[1])
-    .map((r) => 'M' + r.pts.map(([lng, lat]) => { const q = P({ lat, lng: lng + off }); return `${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }).join('L') + 'Z'))
+    .map((r) => 'M' + thin(r.pts.map(([lng, lat]) => P({ lat, lng: lng + off }))).map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join('L') + 'Z'))
     .join('');
   return { P, land };
 }

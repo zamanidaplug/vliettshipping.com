@@ -5,7 +5,7 @@ import MapFrame from './MapFrame';
 import ProgressSteps from './ProgressSteps';
 import ShareButtons from './ShareButtons';
 import { getCompany } from '@/lib/site';
-import { fmtDate, type Shipment } from '@/lib/shipments';
+import { fmtDate, short, type Shipment } from '@/lib/shipments';
 
 const card = 'card p-5 lg:p-6';
 const h2 = 'mb-4 font-display text-base font-bold lg:text-lg';
@@ -14,10 +14,10 @@ const tag = 'mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking
 export default async function Result({ s }: { s: Shipment }) {
   const company = await getCompany();
   const cps = [...(s.checkpoints ?? [])].reverse();
-  const details: [string, string][] = [
-    ['From', `${s.origin.label}, ${s.origin.region}, ${s.origin.country}`], ['To', `${s.dest.label}, ${s.dest.region}, ${s.dest.country}`],
-    ['Receiver', s.to.name], ['Service', `${s.mode} · ${s.pkg}`], ['Weight', s.weight], ['Pieces', String(s.pieces)], ['Reference', s.reference], ['Ship date', fmtDate(s.date)], ['Contents', s.contents],
-  ];
+  const details = ([
+    ['From', s.origin.label], ['To', s.dest.label], ['Sender', s.from.name], ['Receiver', s.to.name],
+    ['Service', [s.mode, s.pkg].filter(Boolean).join(' · ')], ['Quantity', s.qty ? String(s.qty) : ''], ['Weight', s.weight ?? ''], ['Ship date', fmtDate(s.date)], ['Contents', s.contents ?? ''],
+  ] as [string, string][]).filter(([, v]) => v);
   const dl = (cls: string) => (
     <div className={cls}>
       <a href={`/api/label/${s.code}`} className="btn btn-brand w-full justify-center"><Download size={16} />Shipping label</a>
@@ -30,8 +30,8 @@ export default async function Result({ s }: { s: Shipment }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
         <div className={`${card} col-span-2 lg:col-span-1`}><p className={tag}><Package size={13} />Tracking number</p><p className="font-display text-xl font-extrabold"><CopyCode code={s.code} /></p></div>
         <div className={card}><p className={tag}>Status</p><span className="inline-block rounded-full bg-brand px-3 py-1 text-sm font-bold text-navy">{s.status}</span></div>
-        <div className={card}><p className={tag}><Clock size={13} />Est. delivery</p><p className="font-bold">{s.eta ? fmtDate(s.eta) : 'To be confirmed'}</p></div>
-        <div className={`${card} col-span-2 lg:col-span-1`}><p className={tag}><MapPin size={13} />Route</p><p className="flex items-center gap-2 font-bold"><span className="truncate">{s.origin.label}</span><ArrowRight size={14} className="shrink-0 text-brand" /><span className="truncate">{s.dest.label}</span></p></div>
+        <div className={card}><p className={tag}><Clock size={13} />{cps.length ? 'Last update' : 'Ship date'}</p><p className="font-bold">{cps.length ? fmtDate(cps[0].at, true) : fmtDate(s.date)}</p></div>
+        <div className={`${card} col-span-2 lg:col-span-1`}><p className={tag}><MapPin size={13} />Route</p><p className="flex items-center gap-2 font-bold"><span className="truncate">{short(s.origin)}</span><ArrowRight size={14} className="shrink-0 text-brand" /><span className="truncate">{short(s.dest)}</span></p></div>
       </div>
 
       <div className={card}><ProgressSteps status={s.status} /></div>
@@ -59,7 +59,7 @@ export default async function Result({ s }: { s: Shipment }) {
         <section className={`${card} lg:col-span-2`}>
           <h2 className={h2}>Shipment details</h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm lg:grid-cols-3">
-            {details.map(([k, v]) => <div key={k} className={k === 'From' || k === 'To' || k === 'Contents' ? 'col-span-2 lg:col-span-1' : ''}><dt className="text-xs font-bold uppercase tracking-widest text-slate-500">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>)}
+            {details.map(([k, v]) => <div key={k} className={k === 'From' || k === 'To' || k === 'Contents' ? 'col-span-2 lg:col-span-1 break-words' : ''}><dt className="text-xs font-bold uppercase tracking-widest text-slate-500">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>)}
           </dl>
         </section>
         <section className={card}>
