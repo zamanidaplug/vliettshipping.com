@@ -1,6 +1,7 @@
 import { Clock, FileText, Headphones } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import { company } from '@/lib/data';
+import RouteMap from '@/components/RouteMap';
 import { fmtDate, getShipment } from '@/lib/shipments';
 
 export const metadata = { title: 'Track Your Shipment' };
@@ -25,6 +26,7 @@ export default async function Track({ searchParams }: { searchParams: Promise<{ 
               <div><p className="text-xs font-bold uppercase tracking-widest text-slate-500">Tracking number</p><p className="font-display text-xl font-bold">{s.code}</p></div>
               <span className="rounded-full bg-brand/15 px-3 py-1 text-xs font-bold text-navy">{s.status}</span>
             </div>
+            <div className="mt-5"><RouteMap s={s} /></div>
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
               {([['From', `${s.origin.label}, ${s.origin.region}, ${s.origin.country}`], ['To', `${s.dest.label}, ${s.dest.region}, ${s.dest.country}`], ['Receiver', s.to.name], ['Service', `${s.mode} · ${s.pkg} · ${s.weight}`], ['Reference', s.reference], ['Contents', s.contents], ...(s.eta ? [['Estimated delivery', fmtDate(s.eta)]] : [])] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-xs font-bold uppercase tracking-widest text-slate-500">{k}</dt><dd className="mt-1 font-medium">{v}</dd></div>)}
             </dl>

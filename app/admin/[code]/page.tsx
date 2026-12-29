@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { STATUSES, fmtDate, getShipment } from '@/lib/shipments';
 import ShipmentForm from '@/components/admin/ShipmentForm';
 import Msg from '@/components/admin/Msg';
+import DeleteButton from '@/components/admin/DeleteButton';
 import { addCheckpoint, deleteCheckpoint, deleteShipment } from '../actions';
 
 const input = 'h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand';
@@ -19,7 +19,6 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{s.code}</h1>
         <div className="flex gap-3 text-sm font-semibold">
-          <Link href={`/track?tracking_number=${s.code}`} className="underline" target="_blank">View public page</Link>
           <a href={`/api/label/${s.code}`} className="underline">Download label PDF</a>
         </div>
       </div>
@@ -48,10 +47,7 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
 
       <ShipmentForm s={s} />
 
-      <form action={deleteShipment} className="mt-10 border-t border-slate-200 pt-6">
-        <input type="hidden" name="code" value={s.code} />
-        <button className="text-sm font-semibold text-red-600 underline">Delete this shipment permanently</button>
-      </form>
+      <div className="mt-10 border-t border-slate-200 pt-6"><DeleteButton action={deleteShipment} code={s.code} className="text-sm underline">Delete this shipment permanently</DeleteButton></div>
     </>
   );
 }

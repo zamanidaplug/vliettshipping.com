@@ -24,7 +24,7 @@ export default function Header() {
           <a href={`tel:${company.phone}`} className="flex items-center gap-2 hover:text-brand"><Phone size={14} />{company.phone}</a>
           <span className="flex items-center gap-1"><Globe size={14} />EN</span>
         </div>
-        <MobileMenu nav={nav} />
+        <MobileMenu nav={nav} phone={company.phone} />
       </div>
     </header>
   );

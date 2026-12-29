@@ -41,3 +41,6 @@ export function fmtDate(s?: string, time = false) {
   return d.toLocaleString('en-GB', o);
 }
 export const toISODate = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '');
+
+// how far along the route the parcel is, by status (0 = origin, 1 = delivered)
+export const progress = (status: string) => ({ Booked: 0, 'Picked up': 0.1, 'In Transit': 0.5, Customs: 0.6, 'Out for Delivery': 0.85, Delivered: 1 } as Record<string, number>)[status] ?? 0.5;

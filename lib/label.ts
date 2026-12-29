@@ -1,4 +1,5 @@
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFFont, PDFPage, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb } from 'pdf-lib';
+import { mapView } from './geo';
 import QRCode from 'qrcode';
 import { company } from './data';
 import { fmtDate, type Place, type Shipment } from './shipments';
@@ -14,7 +15,7 @@ export function code128(text: string): number[] {
 
 const navy = rgb(0.035, 0.07, 0.14), brand = rgb(0.957, 0.663, 0), slate = rgb(0.39, 0.45, 0.55), tint = rgb(0.937, 0.953, 0.976), white = rgb(1, 1, 1);
 
-export async function buildLabel(s: Shipment, trackUrl: string): Promise<Uint8Array> {
+export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackUrl): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Shipping label ${s.code}`);
   const page = pdf.addPage([595, 842]);
@@ -95,7 +96,7 @@ export async function buildLabel(s: Shipment, trackUrl: string): Promise<Uint8Ar
   });
 
   // barcode
-  const bars = code128(s.code), total = bars.reduce((a, b) => a + b, 0), unit = Math.min(1.6, (W - 80) / total);
+  const bars = code128(scanUrl), total = bars.reduce((a, b) => a + b, 0), unit = Math.min(1.6, (W - 80) / total);
   row(92, () => {
     let x = L + (W - total * unit) / 2;
     bars.forEach((w, i) => { if (i % 2 === 0) page.drawRectangle({ x, y: Y(top + 58), width: w * unit, height: 46, color: rgb(0, 0, 0) }); x += w * unit; });
@@ -119,34 +120,22 @@ export async function buildLabel(s: Shipment, trackUrl: string): Promise<Uint8Ar
 }
 
 function drawMap(page: PDFPage, font: PDFFont, s: Shipment, x: number, y: number, w: number, h: number, Y: (t: number) => number) {
-  const { origin: a, dest: b } = s;
-  page.drawRectangle({ x, y: Y(y + h), width: w, height: h, color: rgb(0.945, 0.96, 0.98), borderColor: rgb(0.8, 0.84, 0.9), borderWidth: 0.8 });
-  const lat0 = (a.lat + b.lat) / 2, lng0 = (a.lng + b.lng) / 2, cos = Math.cos((lat0 * Math.PI) / 180);
-  const wDeg = Math.max(Math.abs(a.lng - b.lng) * cos * 1.7, 2), hDeg = Math.max(Math.abs(a.lat - b.lat) * 2.2, 1);
-  const k = Math.min((w - 40) / wDeg, (h - 30) / hDeg), cx = x + w / 2, cy = y + h / 2;
-  const P = (p: { lat: number; lng: number }) => ({ x: cx + (p.lng - lng0) * cos * k, y: cy - (p.lat - lat0) * k });
-  const grid = rgb(0.84, 0.88, 0.93);
-  // graticule, clipped to the box
-  const spanLat = h / k, spanLng = w / (k * cos);
-  const step = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30].find((st) => spanLng / st <= 7) ?? 30;
-  for (let lng = Math.ceil((lng0 - spanLng / 2) / step) * step; lng <= lng0 + spanLng / 2; lng += step) {
-    const px = P({ lat: lat0, lng }).x; page.drawLine({ start: { x: px, y: Y(y) }, end: { x: px, y: Y(y + h) }, thickness: 0.5, color: grid });
-    page.drawText(`${lng.toFixed(1)}°`, { x: px + 2, y: Y(y + h) + 2, size: 5.5, font, color: slate });
+  const m = mapView(s.origin, s.dest, w, h);
+  page.drawRectangle({ x, y: Y(y + h), width: w, height: h, color: rgb(0.86, 0.92, 0.97) });
+  page.pushOperators(pushGraphicsState(), rectangle(x, Y(y + h), w, h), clip(), endPath());
+  page.drawSvgPath(m.land, { x, y: Y(y), color: rgb(0.96, 0.96, 0.94), borderColor: rgb(0.72, 0.76, 0.8), borderWidth: 0.4 });
+  page.pushOperators(popGraphicsState());
+  page.drawRectangle({ x, y: Y(y + h), width: w, height: h, borderColor: rgb(0.8, 0.84, 0.9), borderWidth: 0.8 });
+  if (m.dist > 1) for (let i = 0; i < 40; i += 2) { // dashed route arc
+    const u = m.at(i / 40), v = m.at((i + 1) / 40);
+    page.drawLine({ start: { x: x + u.x, y: Y(y + u.y) }, end: { x: x + v.x, y: Y(y + v.y) }, thickness: 1.8, color: brand });
   }
-  for (let lat = Math.ceil((lat0 - spanLat / 2) / step) * step; lat <= lat0 + spanLat / 2; lat += step) {
-    const py = P({ lat, lng: lng0 }).y; page.drawLine({ start: { x, y: Y(py) }, end: { x: x + w, y: Y(py) }, thickness: 0.5, color: grid });
-    page.drawText(`${lat.toFixed(1)}°`, { x: x + 2, y: Y(py) + 2, size: 5.5, font, color: slate });
-  }
-  const p1 = P(a), p2 = P(b), dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy);
-  if (d > 1) { // arced, dashed route
-    const c = { x: (p1.x + p2.x) / 2 + (dy / d) * d * 0.25, y: (p1.y + p2.y) / 2 - (dx / d) * d * 0.25 };
-    const pt = (t: number) => ({ x: (1 - t) ** 2 * p1.x + 2 * (1 - t) * t * c.x + t * t * p2.x, y: (1 - t) ** 2 * p1.y + 2 * (1 - t) * t * c.y + t * t * p2.y });
-    for (let i = 0; i < 40; i += 2) { const u = pt(i / 40), v = pt((i + 1) / 40); page.drawLine({ start: { x: u.x, y: Y(u.y) }, end: { x: v.x, y: Y(v.y) }, thickness: 1.6, color: brand }); }
-  }
-  ([[p1, a, rgb(0.035, 0.07, 0.14)], [p2, b, brand]] as const).forEach(([p, pl, col], i) => {
-    page.drawCircle({ x: p.x, y: Y(p.y), size: 5.5, color: col, borderColor: white, borderWidth: 1.5 });
-    const t = `${i ? 'To' : 'From'}: ${pl.label}`, tw = font.widthOfTextAtSize(t, 7.5);
-    const tx = Math.min(Math.max(p.x - tw / 2, x + 4), x + w - tw - 4);
-    page.drawText(t, { x: tx, y: Y(p.y) + (p.y < cy ? 9 : -14), size: 7.5, font, color: navy });
+  ([[m.p1, s.origin, navy, 'From'], [m.p2, s.dest, brand, 'To']] as const).forEach(([p, pl, col, tag]) => {
+    const px = x + p.x, py = y + p.y;
+    page.drawCircle({ x: px, y: Y(py), size: 5.5, color: col, borderColor: white, borderWidth: 1.5 });
+    const t = `${tag}: ${pl.label}`, tw = font.widthOfTextAtSize(t, 7.5), above = p.y < h / 2;
+    const tx = Math.min(Math.max(px - tw / 2, x + 4), x + w - tw - 4), ty = Y(py) + (above ? 9 : -14);
+    page.drawRectangle({ x: tx - 2, y: ty - 2, width: tw + 4, height: 10, color: white, opacity: 0.85 });
+    page.drawText(t, { x: tx, y: ty, size: 7.5, font, color: navy });
   });
 }
