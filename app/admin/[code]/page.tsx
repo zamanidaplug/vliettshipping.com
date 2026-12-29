@@ -20,7 +20,8 @@ export default async function Edit({ params, searchParams }: { params: Promise<{
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold"><CopyCode code={s.code} /></h1>
         <div className="flex gap-3 text-sm font-semibold">
-          <a href={`/api/label/${s.code}`} className="underline">Label PDF</a>
+          <a href={`/api/label/${s.code}`} className="underline">Label PDF (A4)</a>
+          <a href={`/api/label/${s.code}?size=a6`} className="underline">Label A6 (thermal)</a>
           <a href={`/api/waybill/${s.code}`} className="underline">Waybill PDF</a>
         </div>
       </div>

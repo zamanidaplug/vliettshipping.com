@@ -8,7 +8,7 @@ const ul = 'space-y-3';
 const lnk = 'text-sm text-white/60 transition hover:text-brand';
 
 const quick = [['Home', '/'], ['Services', '/services'], ['Track Shipment', '/track'], ['About Us', '/about'], ['Contact Us', '/contact']];
-const support = [['Help Center', '/contact'], ['Terms & Conditions', '/page/terms'], ['Privacy Policy', '/page/privacy-policy'], ['FAQ', '/contact'], ['Contact Support', '/contact']];
+const support = [['Help Center', '/contact'], ['Cargo Insurance', '/cargo-insurance'], ['Customs Information', '/customs-information'], ['Terms & Conditions', '/page/terms'], ['Privacy Policy', '/page/privacy-policy'], ['Contact Support', '/contact']];
 
 export default function Footer() {
   return (

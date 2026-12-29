@@ -2,6 +2,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { checkLogin, endSession, hashPassword, requireAdmin, setAdmin, startSession, verifyPassword } from '@/lib/auth';
+import { geocode } from '@/lib/geocode';
 import { getShipment, newCode, putShipment, removeShipment, type Checkpoint, type Place, type Shipment } from '@/lib/shipments';
 import { sql } from '@/lib/shipments';
 
@@ -15,12 +16,6 @@ export async function login(f: FormData) {
   redirect('/admin');
 }
 export async function logout() { await endSession(); redirect('/admin/login'); }
-
-// Looks a place name up on OpenStreetMap Nominatim; undefined if not found.
-async function geocode(q: string) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { 'User-Agent': 'shipping-admin/1.0' } }).then((x) => x.json()).catch(() => []);
-  return r[0] ? { lat: +r[0].lat, lng: +r[0].lon } : undefined;
-}
 
 // Blank coordinates are looked up from the place name.
 async function place(f: FormData, p: 'origin' | 'dest'): Promise<Place> {

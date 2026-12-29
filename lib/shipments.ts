@@ -12,7 +12,7 @@ export type Shipment = {
   checkpoints?: Checkpoint[];
 };
 
-export const STATUSES = ['Booked', 'Picked up', 'In Transit', 'Customs', 'Out for Delivery', 'Delivered', 'On Hold'];
+export { STATUSES } from './statuses';
 
 export const sql = neon(process.env.DATABASE_URL!);
 

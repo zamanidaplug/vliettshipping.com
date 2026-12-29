@@ -14,6 +14,7 @@ export default function ContactForm() {
   if (state === 'ok') return <p role="status" className="rounded-xl bg-green-50 p-6 text-sm text-green-800">Thank you — we’ll get back to you within one business hour.</p>;
   return (
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <input name="name" required placeholder="Your name" aria-label="Name" className={f} />
       <input name="email" type="email" required placeholder="Email address" aria-label="Email" className={f} />
       <input name="phone" placeholder="Phone (optional)" aria-label="Phone" className={f} />
