@@ -37,7 +37,7 @@ export default async function Track({ searchParams }: { searchParams: Promise<{ 
                 ))}
               </ol>
             )}
-            <a href={`/api/label/${s.code}`} className="btn btn-brand mt-6 inline-flex">Download shipping label (PDF)</a>
+            <div className="mt-6 flex flex-wrap gap-3"><a href={`/api/label/${s.code}`} className="btn btn-brand">Download shipping label (PDF)</a><a href={`/api/waybill/${s.code}`} className="btn btn-dark">Download waybill (PDF)</a></div>
           </div>
         )}
       </section>

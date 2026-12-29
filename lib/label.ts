@@ -13,7 +13,7 @@ export function code128(text: string): number[] {
   return [104, ...vals, sum % 103, 106].flatMap((v) => [...C128[v]].map(Number));
 }
 
-const navy = rgb(0.035, 0.07, 0.14), brand = rgb(0.957, 0.663, 0), slate = rgb(0.39, 0.45, 0.55), tint = rgb(0.937, 0.953, 0.976), white = rgb(1, 1, 1);
+export const navy = rgb(0.035, 0.07, 0.14), brand = rgb(0.957, 0.663, 0), slate = rgb(0.39, 0.45, 0.55), tint = rgb(0.937, 0.953, 0.976), white = rgb(1, 1, 1);
 
 export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackUrl): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -119,7 +119,7 @@ export async function buildLabel(s: Shipment, trackUrl: string, scanUrl = trackU
   return pdf.save();
 }
 
-function drawMap(page: PDFPage, font: PDFFont, s: Shipment, x: number, y: number, w: number, h: number, Y: (t: number) => number) {
+export function drawMap(page: PDFPage, font: PDFFont, s: Shipment, x: number, y: number, w: number, h: number, Y: (t: number) => number) {
   const m = mapView([s.origin, s.dest], w, h), p1 = m.P(s.origin), p2 = m.P(s.dest), ar = arc(p1, p2);
   page.drawRectangle({ x, y: Y(y + h), width: w, height: h, color: rgb(0.86, 0.92, 0.97) });
   page.pushOperators(pushGraphicsState(), rectangle(x, Y(y + h), w, h), clip(), endPath());
