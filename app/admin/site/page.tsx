@@ -14,7 +14,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
       <form action={saveSite} className="card space-y-4 p-6">
         <h1 className="font-display text-2xl font-bold">Contact details &amp; location</h1>
         <Msg err={q.err} saved={q.saved} />
-        <label className="block text-sm font-semibold">Phone number<input name="phone" defaultValue={c.phone} required placeholder="+31 97 010 2111" className={input} /></label>
+        <label className="block text-sm font-semibold">Phone number<input name="phone" type="tel" defaultValue={c.phone} required placeholder="+1 (509) 299-8735" className={input} /></label>
         <label className="block text-sm font-semibold">Office address<input name="address" defaultValue={c.address} required placeholder="Street 1, 1234 AB City, Country" className={input} /></label>
         <input type="hidden" name="prev_address" value={c.address} />
         <details className="text-sm">

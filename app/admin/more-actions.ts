@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { geocode } from '@/lib/geocode';
 import { parseCsv } from '@/lib/csv';
 import { putWidget, type Widget } from '@/lib/widget';
-import { putSite } from '@/lib/site';
+import { normalizePhone, putSite } from '@/lib/site';
 import { revalidateTag } from 'next/cache';
 import { getShipment, newCode, putShipment, sql, STATUSES, type Shipment } from '@/lib/shipments';
 
@@ -39,8 +39,8 @@ export async function saveWidget(f: FormData) {
 // ---- contact details shown on the website ----
 export async function saveSite(f: FormData) {
   await requireAdmin();
-  const phone = str(f, 'phone'), address = str(f, 'address'), prev = str(f, 'prev_address');
-  if (!/^\+?[\d\s().-]{6,25}$/.test(phone)) redirect('/admin/site?err=' + encodeURIComponent('Enter a valid phone number, e.g. +31 97 010 2111.'));
+  const phone = normalizePhone(str(f, 'phone')), address = str(f, 'address'), prev = str(f, 'prev_address');
+  if (!phone) redirect('/admin/site?err=' + encodeURIComponent('Enter a valid phone number (6–15 digits), in any format, e.g. +1 (509) 299-8735 or +31 97 010 2111.'));
   if (address.length < 5) redirect('/admin/site?err=' + encodeURIComponent('Enter the office address.'));
   let lat = parseFloat(str(f, 'lat')), lng = parseFloat(str(f, 'lng'));
   if (address !== prev || isNaN(lat) || isNaN(lng)) { // a new address is looked up on the map; unchanged address keeps the pin (and any manual fix)
