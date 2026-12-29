@@ -3,12 +3,12 @@ import Image from 'next/image';
 import VideoSection from '@/components/VideoSection';
 import OfficeMap from '@/components/OfficeMap';
 import { getCompany, telHref } from '@/lib/site';
-import { ArrowRight, Check, Clock, FileText, Globe, Package, Play, ShieldCheck, Star, Truck, UserCheck, Users, Hash, MapPin, Receipt, Building2, HardHat } from 'lucide-react';
+import { ArrowRight, Check, Ship, Clock, FileText, Globe, Package, Play, ShieldCheck, Star, Truck, UserCheck, Users, Hash, MapPin, Receipt, Building2, HardHat } from 'lucide-react';
 import TrackBox from '@/components/TrackBox';
 import CtaBand from '@/components/CtaBand';
 import { company, services } from '@/lib/data';
 
-const steps = [[FileText, 'Book Your Shipment', 'Provide shipment details and get an instant quote.'], [Truck, 'We Pick Up Your Cargo', 'Our team collects your cargo from your location.'], [HardHat, 'Safe & Secure Transport', 'We transport your cargo safely to its destination.'], [UserCheck, 'Customs Clearance', 'Smooth customs clearance with expert support.'], [Truck, 'Out for Delivery', 'Your cargo is out for delivery to the recipient.'], [Check, 'Delivered Safely', 'Delivered on time with complete satisfaction.']] as const;
+const steps = [[FileText, 'Book Your Shipment', 'Provide shipment details and get an instant quote.'], [Truck, 'We Pick Up Your Cargo', 'Our team collects your cargo from your location.'], [Ship, 'Safe & Secure Transport', 'We transport your cargo safely to its destination.'], [UserCheck, 'Customs Clearance', 'Smooth customs clearance with expert support.'], [Truck, 'Out for Delivery', 'Your cargo is out for delivery to the recipient.'], [Check, 'Delivered Safely', 'Delivered on time with complete satisfaction.']] as const;
 const stats = [[Globe, '120+', 'Countries Covered'], [Users, '320+', 'Global Partners'], [Package, '50,000+', 'Shipments Annually'], [Clock, '99.2%', 'On-Time Delivery']] as const;
 const reviews = [['Jan de Vries', 'Logistics Manager, Rotterdam', 'Jd', '“Vliet Shipping C.V. has been an incredible partner for our business. Their reliability and customer service are unmatched.”'], ['Maria van Dijk', 'Import Manager, Amsterdam', 'Mv', '“Fast, efficient and professional service. Our shipments always arrive on time and in perfect condition.”'], ['Thomas Jansen', 'Supply Chain Director, Utrecht', 'TJ', '“The real-time tracking system is excellent. It gives us complete visibility and peace of mind.”']];
 const facts = [[Hash, 'Chamber of Commerce Number', company.kvk], [Receipt, 'Establishment Number', company.establishment], [MapPin, 'Address', 'Debussystraat 2, 3161WD Rhoon'], [Building2, 'VAT No', company.vat]] as const;
@@ -104,14 +104,14 @@ export default async function Home() {
       <section className="bg-white py-20">
         <div className="wrap">
           <div className="text-center"><p className="eyebrow">How It Works</p>
-            <h2 className="mx-auto mt-3 max-w-md text-4xl font-extrabold">Simple Steps For Hassle-Free Shipping</h2></div>
-          <ol className="mt-14 grid gap-8 sm:grid-cols-3 lg:grid-cols-6">
+            <h2 className="mx-auto mt-3 max-w-xl text-balance text-4xl font-extrabold">Simple Steps For Hassle&#8209;Free Shipping</h2></div>
+          <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-6">
             {steps.map(([I, t, d], i) => (
-              <li key={t + i} className="relative text-center">
+              <li key={t + i} className="relative flex flex-col items-center text-center">
                 {i < 5 && <span className="absolute left-[60%] top-8 hidden w-[80%] border-t border-dashed border-slate-300 lg:block" />}
-                <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand/15 text-brand"><I size={22} /></span>
-                <h3 className="mt-4 text-[13px] font-bold">{t}</h3>
-                <p className="mt-2 text-[12px] leading-relaxed text-slate-500">{d}</p>
+                <span className="relative grid h-[68px] w-[68px] place-items-center rounded-2xl bg-brand/15 text-brand"><I size={26} strokeWidth={1.5} /></span>
+                <h3 className="mt-5 text-[14px] font-semibold leading-snug text-navy">{t}</h3>
+                <p className="mt-2 max-w-[11rem] text-[12px] leading-relaxed text-slate-400">{d}</p>
               </li>
             ))}
           </ol>
