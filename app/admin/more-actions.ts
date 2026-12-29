@@ -39,9 +39,16 @@ export async function saveWidget(f: FormData) {
 // ---- contact details shown on the website ----
 export async function saveSite(f: FormData) {
   await requireAdmin();
-  const phone = str(f, 'phone');
+  const phone = str(f, 'phone'), address = str(f, 'address'), prev = str(f, 'prev_address');
   if (!/^\+?[\d\s().-]{6,25}$/.test(phone)) redirect('/admin/site?err=' + encodeURIComponent('Enter a valid phone number, e.g. +31 97 010 2111.'));
-  await putSite({ phone });
+  if (address.length < 5) redirect('/admin/site?err=' + encodeURIComponent('Enter the office address.'));
+  let lat = parseFloat(str(f, 'lat')), lng = parseFloat(str(f, 'lng'));
+  if (address !== prev || isNaN(lat) || isNaN(lng)) { // a new address is looked up on the map; unchanged address keeps the pin (and any manual fix)
+    const g = await geocode(address);
+    if (!g) redirect('/admin/site?err=' + encodeURIComponent('Could not find that address on the map. Try adding the city and country, or enter latitude and longitude yourself.'));
+    ({ lat, lng } = g!);
+  }
+  await putSite({ phone, address, lat, lng });
   revalidateTag('site', { expire: 0 });
   revalidatePath('/', 'layout');
   redirect('/admin/site?saved=1');

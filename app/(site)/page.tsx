@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import VideoSection from '@/components/VideoSection';
+import OfficeMap from '@/components/OfficeMap';
+import { getCompany, telHref } from '@/lib/site';
 import { ArrowRight, Check, Clock, FileText, Globe, Package, Play, ShieldCheck, Star, Truck, UserCheck, Users, Hash, MapPin, Receipt, Building2, HardHat } from 'lucide-react';
 import TrackBox from '@/components/TrackBox';
 import CtaBand from '@/components/CtaBand';
@@ -11,7 +13,8 @@ const stats = [[Globe, '120+', 'Countries Covered'], [Users, '320+', 'Global Par
 const reviews = [['Jan de Vries', 'Logistics Manager, Rotterdam', 'Jd', '“Vliet Shipping C.V. has been an incredible partner for our business. Their reliability and customer service are unmatched.”'], ['Maria van Dijk', 'Import Manager, Amsterdam', 'Mv', '“Fast, efficient and professional service. Our shipments always arrive on time and in perfect condition.”'], ['Thomas Jansen', 'Supply Chain Director, Utrecht', 'TJ', '“The real-time tracking system is excellent. It gives us complete visibility and peace of mind.”']];
 const facts = [[Hash, 'Chamber of Commerce Number', company.kvk], [Receipt, 'Establishment Number', company.establishment], [MapPin, 'Address', 'Debussystraat 2, 3161WD Rhoon'], [Building2, 'VAT No', company.vat]] as const;
 
-export default function Home() {
+export default async function Home() {
+  const co = await getCompany();
   return (
     <main>
       {/* Hero */}
@@ -147,10 +150,26 @@ export default function Home() {
             <Link href="/about" className="btn btn-ghost mt-5">Learn More About Us <ArrowRight size={14} /></Link>
           </div>
           <dl className="space-y-4 border-t border-slate-100 p-8 md:border-l md:border-t-0">
-            {facts.map(([I, k, v]) => (
+            {facts.map(([I, k, v0]) => { const v = k === 'Address' ? co.address : v0; return (
               <div key={k} className="flex gap-3"><I size={16} className="mt-1 shrink-0 text-slate-400" /><div><dt className="text-[11px] text-slate-400">{k}</dt><dd className="text-sm font-semibold">{v}</dd></div></div>
-            ))}
+            ); })}
           </dl>
+        </div>
+      </section>
+
+      {/* Find us */}
+      <section className="wrap pb-20">
+        <div className="card grid overflow-hidden md:grid-cols-[1.4fr_1fr]">
+          <OfficeMap lat={co.lat} lng={co.lng} address={co.address} className="h-72 md:h-full md:min-h-80" />
+          <div className="p-8">
+            <p className="eyebrow">Find Us</p>
+            <h2 className="mt-2 text-2xl font-extrabold">Visit Our Office</h2>
+            <p className="mt-3 flex gap-2 text-sm text-slate-600"><MapPin size={16} className="mt-0.5 shrink-0 text-brand" />{co.address}</p>
+            <p className="mt-2 text-sm"><a href={telHref(co.phone)} className="font-semibold hover:text-brand">{co.phone}</a></p>
+            <p className="mt-1 text-sm"><a href={`mailto:${co.email}`} className="font-semibold hover:text-brand">{co.email}</a></p>
+            <p className="mt-3 text-sm text-slate-500">Mon–Fri 08:00–18:00</p>
+            <Link href="/contact" className="btn btn-ghost mt-5">Contact Us <ArrowRight size={14} /></Link>
+          </div>
         </div>
       </section>
 
