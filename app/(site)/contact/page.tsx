@@ -1,14 +1,14 @@
-import { Mail, MapPin, Phone, Clock } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import ContactForm from '@/components/ContactForm';
-import OfficeMap from '@/components/OfficeMap';
+import FindUs from '@/components/FindUs';
 import { getCompany, telHref } from '@/lib/site';
 
 export const metadata = { title: 'Contact Us' };
 
 export default async function Contact() {
   const company = await getCompany();
-  const items = [[Phone, 'Call Us', company.phone, telHref(company.phone)], [Mail, 'Email Us', company.email, `mailto:${company.email}`], [MapPin, 'Visit Us', company.address, undefined]] as const;
+  const items = [[Phone, 'Call Us', company.phone, telHref(company.phone)], [Mail, 'Email Us', company.email, `mailto:${company.email}`], [MapPin, 'Visit Us', company.locations.length > 1 ? `${company.address} (+${company.locations.length - 1} more below)` : company.address, undefined]] as const;
   return (
     <main>
       <PageHero eyebrow="Contact Us" title="Let's Move Your Cargo" text="Request a quote, ask about a shipment, or just say hello. We respond to every enquiry within one business hour (Mon–Fri 08:00–18:00 CET)." />
@@ -19,11 +19,7 @@ export default async function Contact() {
       </section>
       <section className="wrap grid gap-8 py-16 lg:grid-cols-2">
         <div className="card p-8"><h2 className="text-2xl font-extrabold">Send Us a Message</h2><p className="mb-6 mt-2 text-sm text-slate-500">Fill in the form and our team will get back to you within one business hour.</p><ContactForm /></div>
-        <div className="card overflow-hidden">
-          <OfficeMap lat={company.lat} lng={company.lng} address={company.address} />
-          <div className="p-6"><h3 className="font-bold">Vliet Shipping — Head Office</h3><p className="mt-1 text-sm text-slate-500">{company.address}</p>
-            <p className="mt-3 flex items-center gap-2 text-sm text-slate-500"><Clock size={14} />Mon–Fri 08:00–18:00</p></div>
-        </div>
+        <FindUs layout="stack" locations={company.locations} phone={company.phone} phoneHref={telHref(company.phone)} email={company.email} />
       </section>
     </main>
   );

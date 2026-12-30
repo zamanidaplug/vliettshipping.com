@@ -2,13 +2,12 @@
 import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { locatePlace } from '@/app/admin/actions';
-import type { Place } from '@/lib/shipments';
 
 const input = 'h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-navy outline-none focus:ring-2 focus:ring-brand';
 type Geo = { lat: number; lng: number; country: string; city: string };
 
 // A free-text location that is pinned on the map: found automatically as you type it, or set exactly by pasting a Google Maps pin.
-export default function PlaceField({ name, title, placeholder, value }: { name: 'origin' | 'dest'; title: string; placeholder: string; value?: Place }) {
+export default function PlaceField({ name, title, placeholder, value }: { name: string; title: string; placeholder: string; value?: { label: string; lat: number; lng: number; country?: string; city?: string } }) {
   const [label, setLabel] = useState(value?.label ?? '');
   const [pin, setPin] = useState('');
   const [geo, setGeo] = useState<Geo | undefined>(value && { lat: value.lat, lng: value.lng, country: value.country ?? '', city: value.city ?? '' });

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import VideoSection from '@/components/VideoSection';
-import OfficeMap from '@/components/OfficeMap';
+import FindUs from '@/components/FindUs';
 import { getCompany, telHref } from '@/lib/site';
 import { ArrowRight, Check, Ship, Clock, FileText, Globe, Package, Play, ShieldCheck, Star, Truck, UserCheck, Users, Hash, MapPin, Receipt, Building2, HardHat } from 'lucide-react';
 import TrackBox from '@/components/TrackBox';
@@ -159,18 +159,7 @@ export default async function Home() {
 
       {/* Find us */}
       <section className="wrap pb-20">
-        <div className="card grid overflow-hidden md:grid-cols-[1.4fr_1fr]">
-          <OfficeMap lat={co.lat} lng={co.lng} address={co.address} className="h-72 md:h-full md:min-h-80" />
-          <div className="p-8">
-            <p className="eyebrow">Find Us</p>
-            <h2 className="mt-2 text-2xl font-extrabold">Visit Our Office</h2>
-            <p className="mt-3 flex gap-2 text-sm text-slate-600"><MapPin size={16} className="mt-0.5 shrink-0 text-brand" />{co.address}</p>
-            <p className="mt-2 text-sm"><a href={telHref(co.phone)} className="font-semibold hover:text-brand">{co.phone}</a></p>
-            <p className="mt-1 text-sm"><a href={`mailto:${co.email}`} className="font-semibold hover:text-brand">{co.email}</a></p>
-            <p className="mt-3 text-sm text-slate-500">Mon–Fri 08:00–18:00</p>
-            <Link href="/contact" className="btn btn-ghost mt-5">Contact Us <ArrowRight size={14} /></Link>
-          </div>
-        </div>
+        <FindUs layout="side" locations={co.locations} phone={co.phone} phoneHref={telHref(co.phone)} email={co.email} />
       </section>
 
       <CtaBand />

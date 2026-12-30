@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { geocode } from '@/lib/geocode';
 import { parseCsv } from '@/lib/csv';
 import { putWidget, type Widget } from '@/lib/widget';
-import { normalizePhone, putSite } from '@/lib/site';
+import { getLocations, normalizePhone, putSite, type Location } from '@/lib/site';
 import { revalidateTag } from 'next/cache';
 import { getShipment, newCode, putShipment, sql, STATUSES, type Place, type Shipment } from '@/lib/shipments';
 
@@ -39,19 +39,63 @@ export async function saveWidget(f: FormData) {
 // ---- contact details shown on the website ----
 export async function saveSite(f: FormData) {
   await requireAdmin();
-  const phone = normalizePhone(str(f, 'phone')), address = str(f, 'address'), prev = str(f, 'prev_address');
+  const phone = normalizePhone(str(f, 'phone'));
   if (!phone) redirect('/admin/site?err=' + encodeURIComponent('Enter a valid phone number (6–15 digits), in any format, e.g. +1 (509) 299-8735 or +31 97 010 2111.'));
-  if (address.length < 5) redirect('/admin/site?err=' + encodeURIComponent('Enter the office address.'));
-  let lat = parseFloat(str(f, 'lat')), lng = parseFloat(str(f, 'lng'));
-  if (address !== prev || isNaN(lat) || isNaN(lng)) { // a new address is looked up on the map; unchanged address keeps the pin (and any manual fix)
-    const g = await geocode(address);
-    if (!g) redirect('/admin/site?err=' + encodeURIComponent('Could not find that address on the map. Try adding the city and country, or enter latitude and longitude yourself.'));
-    ({ lat, lng } = g!);
-  }
-  await putSite({ phone, address, lat, lng });
+  await putSite({ phone });
+  done('Phone number saved.');
+}
+
+// ---- office locations (one of them is the main branch) ----
+const fail = (m: string): never => redirect('/admin/site?err=' + encodeURIComponent(m));
+function done(msg: string): never {
   revalidateTag('site', { expire: 0 });
   revalidatePath('/', 'layout');
-  redirect('/admin/site?saved=1');
+  redirect('/admin/site?saved=' + encodeURIComponent(msg));
+}
+/** Writes the list and mirrors the main branch into the top-level address/pin that older code and the waybill read. */
+async function saveLocations(list: Location[], msg: string) {
+  const main = list.find((l) => l.main) ?? list[0];
+  list = list.map((l) => ({ ...l, main: l === main }));
+  await putSite({ locations: list, address: main.address, lat: main.lat, lng: main.lng });
+  done(msg);
+}
+async function formLocation(f: FormData, id: string, main?: boolean): Promise<Location> {
+  const name = str(f, 'name').slice(0, 60), address = str(f, 'loc').slice(0, 300);
+  if (!name) fail('Give the location a name, e.g. "Lagos Branch".');
+  if (address.length < 5) fail('Enter the address of the location.');
+  let lat = parseFloat(str(f, 'locLat')), lng = parseFloat(str(f, 'locLng'));
+  if (isNaN(lat) || isNaN(lng)) {
+    const g = await geocode(address);
+    if (!g) fail(`Could not find "${address}" on the map. Add the city and country, or paste a pin from Google Maps.`);
+    ({ lat, lng } = g!);
+  }
+  return { id, name, address, lat, lng, main };
+}
+export async function addLocation(f: FormData) {
+  await requireAdmin();
+  const list = await getLocations();
+  if (list.length >= 12) fail('You can have up to 12 locations.');
+  await saveLocations([...list, await formLocation(f, crypto.randomUUID().slice(0, 8))], 'Location added.');
+}
+export async function updateLocation(f: FormData) {
+  await requireAdmin();
+  const id = str(f, 'id'), list = await getLocations();
+  const old = list.find((l) => l.id === id);
+  if (!old) fail('That location no longer exists.');
+  const upd = await formLocation(f, id, old!.main);
+  await saveLocations(list.map((l) => (l.id === id ? upd : l)), 'Location saved.');
+}
+export async function setMainLocation(f: FormData) {
+  await requireAdmin();
+  const id = str(f, 'id'), list = await getLocations();
+  if (!list.some((l) => l.id === id)) fail('That location no longer exists.');
+  await saveLocations(list.map((l) => ({ ...l, main: l.id === id })), 'Main branch changed.');
+}
+export async function deleteLocation(f: FormData) {
+  await requireAdmin();
+  const id = str(f, 'id'), list = await getLocations();
+  if (list.find((l) => l.id === id)?.main) fail('Make another location the main branch first, then delete this one.');
+  await saveLocations(list.filter((l) => l.id !== id), 'Location deleted.');
 }
 
 // ---- bulk actions on the shipment list ----

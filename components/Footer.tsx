@@ -31,6 +31,7 @@ export default async function Footer() {
             <li><a href={telHref(company.phone)} className={`${lnk} flex items-center gap-3`}><Phone size={15} className="shrink-0 text-brand" />{company.phone}</a></li>
             <li><a href={`mailto:${company.email}`} className={`${lnk} flex items-center gap-3 break-all`}><Mail size={15} className="shrink-0 text-brand" />{company.email}</a></li>
             <li className={`${lnk} flex items-start gap-3 hover:text-white/60`}><MapPin size={15} className="mt-0.5 shrink-0 text-brand" />{company.address}</li>
+            {company.locations.slice(1).map((l) => <li key={l.id} className={`${lnk} flex items-start gap-3 hover:text-white/60`}><MapPin size={15} className="mt-0.5 shrink-0 text-brand/50" /><span><b className="font-semibold text-white/80">{l.name}:</b> {l.address}</span></li>)}
           </ul></div>
       </div>
       <div className="border-t border-white/10 py-6 text-center text-xs text-white/40">
